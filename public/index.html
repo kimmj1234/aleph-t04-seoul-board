@@ -5,143 +5,223 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>오늘의 진짜 정보판 — 서울 현재 기온</title>
 <style>
-  :root { --bg:#f7f7f4; --card:#fff; --ink:#1d2433; --mute:#5b6577; --line:#dcdfe6; --ok:#17794a; --warn:#a15c00; --bad:#b3261e; --acc:#1f4fd8; }
+  /* 레퍼런스: 레퍼런스.md (핀별 출처 기록) */
+  :root { --bg:#0a0c0f; --card:#14171c; --card2:#1a1e25; --line:#252b34; --ink:#e9edf3; --mute:#8b94a3; --ok:#4fe0a0; --warn:#ffc15e; --bad:#ff7b72; --info:#7fb6ff; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
-  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  h2 { font-size: 1.1rem; margin: 0 0 12px; }
-  .sub { color: var(--mute); margin: 0 0 20px; }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(20,33,61,.06); }
-  #live { background:#14213d; color:#f1f4fb; border-color:#14213d; }
-  #live dt, #live .sub { color:#b8c2da; } #live a { color:#9bb4ff; } #live pre { background:#0e1830; color:#dbe3f7; }
-  #live .fresh { color:#6fe3a5; } #live .stale { color:#ffc15e; } #live .err { color:#ff8a80; } #live button.ghost { background:transparent; color:#9bb4ff; border-color:#9bb4ff; }
-  #live .pass { color:#6fe3a5; } #live .fail { color:#ff8a80; }
-  .big { font-size: 2.6rem; font-weight: 700; line-height: 1.1; }
-  .badge { display:inline-block; padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; border:1px solid currentColor; }
-  .fresh { color: var(--ok); } .stale { color: var(--warn); } .err { color: var(--bad); }
-  dl { display:grid; grid-template-columns: 9em 1fr; gap: 4px 12px; margin: 12px 0 0; }
-  dt { color: var(--mute); } dd { margin: 0; word-break: break-all; }
-  table { width:100%; border-collapse: collapse; font-size: .92rem; }
-  th, td { text-align:left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--acc); background: var(--acc); color:#fff; cursor:pointer; }
-  button.ghost { background:#fff; color: var(--acc); }
-  button:focus-visible { outline: 3px solid #9bb4ff; outline-offset: 2px; }
-  .row { display:flex; flex-wrap:wrap; gap:8px; margin: 8px 0; }
-  .cols { display:grid; grid-template-columns: repeat(auto-fit,minmax(250px,1fr)); gap: 12px; }
-  pre { background:#f1f2f6; border-radius: 8px; padding: 10px; overflow:auto; font-size:.8rem; margin:4px 0 0; }
-  .note { background:#fff6e5; border:1px solid #f0d49b; border-radius:8px; padding:8px 12px; font-size:.9rem; }
-  .pass { color: var(--ok); font-weight:700; } .fail { color: var(--bad); font-weight:700; }
-  ol { padding-left: 1.2em; margin: 4px 0; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Inter",system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 72px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
+  header h1 { font-size: 1.05rem; font-weight:600; margin:0; display:flex; align-items:center; gap:10px; }
+  .logo { width:26px; height:26px; border-radius:8px; background:linear-gradient(135deg,#cfe8ff,#7fb6ff); display:inline-block; }
+  .tag { color:var(--mute); font-size:.85rem; }
+  h2 { font-size: .95rem; font-weight:600; margin:0 0 12px; color:var(--ink); }
+  .eyebrow { font-size:.8rem; color:var(--mute); margin:0 0 6px; }
+  .grid { display:grid; gap:12px; grid-template-columns: repeat(12, 1fr); margin-bottom:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:18px; min-width:0; }
+  .span12 { grid-column: span 12; } .span8 { grid-column: span 8; } .span4 { grid-column: span 4; } .span3 { grid-column: span 3; } .span6 { grid-column: span 6; }
+  @media (max-width: 820px) { .span8,.span4,.span6 { grid-column: span 12; } .span3 { grid-column: span 6; } }
+  /* Novamint(Total balance 카드): 밝은 하늘색 그라데이션 히어로 + 소수부 흐리게 */
+  .hero { color:#0c1b33; border:none; position:relative; overflow:hidden; min-height:230px; display:flex; flex-direction:column; justify-content:space-between; }
+  .hero .eyebrow { color:rgba(12,27,51,.7); }
+  .num { font-size: clamp(3.6rem, 12vw, 6.4rem); line-height:1; font-weight:300; letter-spacing:-.03em; }
+  .num .dec { opacity:.45; } .num .unit { font-size:.38em; font-weight:400; margin-left:.12em; letter-spacing:0; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:.78rem; font-weight:600; background:rgba(255,255,255,.75); color:#0c1b33; }
+  /* Planex: 색 채운 상태 pill */
+  .pill { display:inline-block; padding:2px 10px; border-radius:8px; font-size:.78rem; font-weight:600; }
+  .p-fresh { background:rgba(79,224,160,.16); color:var(--ok); } .p-stale { background:rgba(255,193,94,.16); color:var(--warn); } .p-err { background:rgba(255,123,114,.16); color:var(--bad); } .p-info { background:rgba(127,182,255,.16); color:var(--info); }
+  /* Weathry(Today's Highlight): 좌상단 라벨 + 하단 값 타일 */
+  .tile { background:var(--card2); border:1px solid var(--line); border-radius:16px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; min-height:104px; }
+  .tile .k { color:var(--mute); font-size:.78rem; } .tile .v { font-size:1.05rem; font-weight:600; word-break:break-word; } .tile .s { color:var(--mute); font-size:.75rem; }
+  .tile a { color:var(--info); text-decoration:none; }
+  /* 828662400229095983: 거대 숫자 + 초록 증감 chip */
+  .delta .big { font-size:3.4rem; font-weight:300; line-height:1; letter-spacing:-.03em; margin:10px 0; }
+  .up { color:var(--ok); } .down { color:var(--bad); }
+  .dchip { display:inline-block; padding:2px 8px; border-radius:6px; font-size:.78rem; font-weight:600; background:rgba(79,224,160,.16); color:var(--ok); }
+  .dchip.down { background:rgba(255,123,114,.16); color:var(--bad); } .dchip.flat { background:rgba(139,148,163,.18); color:var(--mute); }
+  /* 검정 pill 버튼(Planex "Create Project") → 어두운 배경에서는 흰 pill */
+  button { font:inherit; font-weight:600; padding:9px 18px; border-radius:999px; border:1px solid #fff; background:#fff; color:#0a0c0f; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--ink); border-color:#3a4150; }
+  button.dark { background:#0c1b33; color:#fff; border-color:#0c1b33; }
+  button:focus-visible { outline:3px solid #7fb6ff; outline-offset:2px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0; }
+  pre { background:#0d1015; border:1px solid var(--line); border-radius:12px; padding:10px; overflow:auto; font-size:.74rem; margin:6px 0 0; color:#c8d1df; max-height:260px; }
+  table { width:100%; border-collapse:collapse; font-size:.88rem; }
+  th { text-align:left; color:var(--mute); font-weight:500; font-size:.78rem; }
+  th, td { padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  .note { background:rgba(255,193,94,.1); border:1px solid rgba(255,193,94,.3); border-radius:12px; padding:8px 12px; font-size:.85rem; color:#ffd88a; margin:0 0 10px; }
+  .pass { color:var(--ok); font-weight:700; } .fail { color:var(--bad); font-weight:700; }
+  .mute { color:var(--mute); } code { background:#0d1015; padding:1px 6px; border-radius:6px; font-size:.82em; }
+  a { color:var(--info); }
+  /* Tasker: 막대 차트, 마지막(선택) 막대만 어둡게 강조 + 툴팁식 라벨 */
+  .bars { display:flex; align-items:flex-end; gap:10px; height:150px; padding:8px 4px 0; }
+  .bar { flex:1; max-width:56px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:6px; }
+  .bar i { display:block; width:100%; border-radius:8px 8px 4px 4px; background:#2a303b; }
+  .bar.cur i { background:linear-gradient(180deg,#cfe8ff,#7fb6ff); }
+  .bar b { font-size:.78rem; } .bar span { font-size:.72rem; color:var(--mute); }
+  ol { padding-left:1.2em; margin:4px 0; } li { margin:4px 0; }
+  /* iDraft: 어두운 요약 카드 + 작은 숫자 타일 3개 */
+  .summary { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .summary .tile { background:#e9edf3; color:#0a0c0f; border:none; min-height:84px; }
+  .summary .tile .k { color:#4a5363; }
 </style>
 </head>
 <body>
 <main>
-  <h1>오늘의 진짜 정보판 — 서울 현재 기온</h1>
-  <p class="sub">공개 날씨 데이터(Open-Meteo, API 키 없음)를 조회·저장하고, 일별 기록으로 전일 대비 변화를 보여 줍니다. 로그인 없이 누구나 볼 수 있습니다.</p>
+  <header>
+    <h1><span class="logo" aria-hidden="true"></span>오늘의 진짜 정보판</h1>
+    <span class="tag">서울 현재 기온 · Open-Meteo(API 키 없음) · 기준 시간대 Asia/Seoul · 로그인 없이 열람</span>
+  </header>
 
   <section id="live" aria-labelledby="h-live">
-    <h2 id="h-live">① 실제 조회 (서버 경로 /api/live)</h2>
-    <div class="row"><button id="btn-live">지금 조회</button><button id="btn-retry" class="ghost" hidden>다시 시도</button></div>
+    <div class="row" style="margin:0 0 10px"><h2 id="h-live" style="margin:0;align-self:center">① 실제 조회 · 서버 경로 /api/live</h2>
+      <button id="btn-live">지금 조회</button><button id="btn-retry" class="ghost" hidden>다시 시도</button></div>
     <div id="live-out" aria-live="polite">불러오는 중…</div>
   </section>
 
-  <section id="daily" aria-labelledby="h-daily">
-    <h2 id="h-daily">② 일별 기록 (저장된 실제 조회 · 기준 시간대 Asia/Seoul)</h2>
+  <section id="daily" aria-labelledby="h-daily" style="margin-top:18px">
+    <h2 id="h-daily">② 일별 기록 · 저장된 실제 조회</h2>
     <div id="daily-out">불러오는 중…</div>
   </section>
 
-  <section id="replay" aria-labelledby="h-replay">
-    <h2 id="h-replay">③ 실패 5유형 재현 (합성 테스트 데이터만 사용)</h2>
+  <section id="replay" aria-labelledby="h-replay" style="margin-top:18px">
+    <h2 id="h-replay">③ 실패 5유형 재현 · 합성 테스트 데이터만 사용</h2>
     <p class="note">여기의 값(100·105·120 pt, 2026-08-24/25 등)은 모두 <b>합성 fixture</b>이며 위 ①②의 실제 기록과 분리되어 있고 실제 기록을 대체하지 않습니다.</p>
-    <div class="row" id="rp-buttons"></div>
-    <div id="rp-out"></div>
+    <div class="row" id="rp-buttons" style="margin-top:0"></div>
+    <div id="rp-out" style="margin-top:12px"></div>
     <div class="row"><button id="btn-verify" class="ghost">전체 시나리오 자동 검증</button></div>
-    <div id="verify-out"></div>
+    <div id="verify-out" style="margin-top:10px"></div>
   </section>
 
-  <section aria-labelledby="h-how">
-    <h2 id="h-how">짧은 확인 방법</h2>
-    <ol>
-      <li>어디로: 이 페이지(/) — 로그인 없이 열립니다.</li>
-      <li>3단계: ① [지금 조회] 클릭 → ② ③번 섹션에서 [실패 재현] 버튼 중 하나 클릭 → ③ [다시 시도] 클릭.</li>
-      <li>통과 시: ①에 값·단위·출처·출처 시각·조회 시각·시간대가 보이고, ③에서 실패 뒤 마지막 정상값 105 pt와 “오래된 값(stale)” 표시, 복구 뒤 fresh / none이 보입니다.</li>
-      <li>안 될 때: 오류 유형(응답 지연/소스 거부/호출 제한/오프라인/응답 형식 변경), 설명, 다음 조치와 마지막 정상값(stale)이 보입니다.</li>
-    </ol>
+  <section aria-labelledby="h-how" style="margin-top:18px">
+    <div class="card">
+      <h2 id="h-how">짧은 확인 방법</h2>
+      <ol>
+        <li>어디로: 이 페이지(/) — 로그인 없이 열립니다.</li>
+        <li>3단계: ① [지금 조회] 클릭 → ② ③번 섹션에서 [실패 재현] 버튼 중 하나 클릭 → ③ [다시 시도] 클릭.</li>
+        <li>통과 시: ①에 값·단위·출처·출처 시각·조회 시각·시간대가 보이고, ③에서 실패 뒤 마지막 정상값 105 pt와 “오래된 값(stale)” 표시, 복구 뒤 fresh / none이 보입니다.</li>
+        <li>안 될 때: 오류 유형(응답 지연/소스 거부/호출 제한/오프라인/응답 형식 변경), 설명, 다음 조치와 마지막 정상값(stale)이 보입니다.</li>
+      </ol>
+    </div>
   </section>
 </main>
 
 <script type="module">
-import { kstDate, emptyState, runFixture, ERROR_INFO, SOURCE } from './core.mjs';
+import { emptyState, runFixture, compare, ERROR_INFO } from './core.mjs';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const kst = (iso) => iso ? new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(iso)) + ' (KST, UTC+9)' : '출처가 시각을 제공하지 않음';
-const fmtSigned = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
+const kst = (iso) => iso ? new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(iso)) + ' KST (UTC+9)' : '출처가 시각을 제공하지 않음';
+const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
 
 let saved = emptyState();
 try { saved = await (await fetch('./data/state.json', { cache: 'no-store' })).json(); } catch { /* 첫 배포 직후 등 */ }
 
-/* ---------- ① 실제 조회 ---------- */
-function lastGood() { return saved.current_reading; }
-function readingBlock(r, status, note) {
-  const badge = status.freshness === 'fresh' ? '<span class="badge fresh">fresh · 최신</span>' : `<span class="badge stale">stale · 오래된 값</span>`;
-  return `<div class="big">${esc(r.normalized_value)} ${esc(r.unit)}</div> ${badge}${note ? `<p>${note}</p>` : ''}
-  <dl>
-    <dt>값 / 단위</dt><dd>${esc(r.normalized_value)} / ${esc(r.unit)}</dd>
-    <dt>출처</dt><dd>${esc(r.source_name)}<br><a href="${esc(r.source_url)}" rel="noopener">${esc(r.source_url)}</a></dd>
-    <dt>출처 시각</dt><dd>${esc(kst(r.source_time))}</dd>
-    <dt>조회 시각</dt><dd>${esc(kst(r.fetched_at))}</dd>
-    <dt>기준 시간대</dt><dd>${esc(r.record_timezone)} (기록 날짜 ${esc(r.record_date)})</dd>
-  </dl>`;
+// 기온에 따라 히어로 그라데이션 변경 (BASIC weather widget 핀: 상태별 색 카드)
+function heroGradient(v, unit) {
+  const c = unit === '°C' ? v : (v - 32) / 1.8;
+  if (c <= 5) return 'linear-gradient(135deg,#9fc3ff 0%,#5b8cff 100%)';
+  if (c <= 15) return 'linear-gradient(135deg,#d6ecff 0%,#7fb6ff 100%)';
+  if (c <= 25) return 'linear-gradient(135deg,#d4f5e6 0%,#7fd6b0 100%)';
+  return 'linear-gradient(135deg,#ffe3b8 0%,#ff9d6b 100%)';
 }
-function errorBlock(code, retryAfter) {
+function bigNum(v, unit) {
+  const [i, d] = String(v).split('.');
+  return `<div class="num">${esc(i)}${d ? `<span class="dec">.${esc(d)}</span>` : ''}<span class="unit">${esc(unit)}</span></div>`;
+}
+function deltaTile(r) {
+  const rows = saved.daily_readings || [];
+  const c = compare(rows, r);
+  let body;
+  if (c.state === 'comparable') {
+    const cls = c.signed > 0 ? '' : c.signed < 0 ? 'down' : 'flat';
+    const arrow = c.signed > 0 ? '↑' : c.signed < 0 ? '↓' : '→';
+    body = `<div class="big ${c.signed > 0 ? 'up' : c.signed < 0 ? 'down' : ''}">${esc(sgn(c.signed))}<span style="font-size:.4em"> ${esc(c.unit)}</span></div><span class="dchip ${cls}">${arrow} ${esc(c.previous_date)} 대비</span>`;
+  } else if (c.state === 'unit_mismatch') {
+    body = `<div class="big mute">—</div><span class="dchip flat">단위가 달라 계산하지 않음</span>`;
+  } else {
+    body = `<div class="big mute">—</div><span class="dchip flat">비교할 이전 날짜 기록 없음</span><p class="s mute" style="font-size:.78rem">다음 KST 날짜의 기록이 생기면 계산됩니다.</p>`;
+  }
+  return `<div class="card delta span4"><p class="eyebrow">전일 대비</p>${body}</div>`;
+}
+function tiles(r) {
+  const t = (k, v, s = '') => `<div class="tile span3"><span class="k">${k}</span><span class="v">${v}</span><span class="s">${s}</span></div>`;
+  return t('출처', esc(r.source_name), `<a href="${esc(r.source_url)}" rel="noopener">원본 API 열기</a>`) +
+    t('출처 시각', esc(kst(r.source_time)), '데이터 소스가 보고한 관측 시각') +
+    t('조회 시각', esc(kst(r.fetched_at)), '이 앱이 소스를 호출한 시각') +
+    t('기준 시간대', esc(r.record_timezone), `기록 날짜 ${esc(r.record_date)}`);
+}
+function heroCard(r, st, extra) {
+  const stale = st.freshness === 'stale';
+  const chip = stale ? '<span class="chip" style="background:rgba(12,27,51,.82);color:#ffc15e">stale · 오래된 값</span>' : '<span class="chip">fresh · 최신</span>';
+  return `<div class="card hero span8" style="background:${heroGradient(r.normalized_value, r.unit)}">
+    <div><p class="eyebrow">서울 · 현재 기온 (${esc(r.signal_id)})</p>${chip}</div>
+    ${bigNum(r.normalized_value, r.unit)}
+    <div class="eyebrow" style="margin:0">${esc(extra || '')}</div></div>`;
+}
+function errorCard(code, retryAfter) {
   const i = ERROR_INFO[code];
-  const g = lastGood();
-  return `<p><span class="badge err">실패 · ${esc(i.label)}</span> <code>error_code=${esc(code)}</code></p>
-    <p><b>무슨 일:</b> ${esc(i.what)}${retryAfter ? ` (Retry-After ${esc(retryAfter)}초)` : ''}</p>
-    <p><b>다음 조치:</b> ${esc(i.next)}</p>
-    ${g ? '<p><b>마지막 정상값(유지됨):</b></p>' + readingBlock(g, { freshness: 'stale', error_code: code }) : '<p>저장된 마지막 정상값이 아직 없습니다.</p>'}`;
+  return `<div class="card span12"><span class="pill p-err">실패 · ${esc(i.label)}</span> <code>error_code=${esc(code)}</code>
+    <p style="margin:10px 0 4px"><b>무슨 일</b> · ${esc(i.what)}${retryAfter ? ` (Retry-After ${esc(retryAfter)}초)` : ''}</p>
+    <p style="margin:0"><b>다음 조치</b> · ${esc(i.next)}</p></div>`;
 }
 async function liveFetch() {
   const out = $('live-out');
   out.textContent = '조회 중…';
   let r;
   try { r = await (await fetch('/api/live', { cache: 'no-store' })).json(); }
-  catch { r = { ok: false, error_code: navigator.onLine === false ? 'offline' : 'offline' }; }
+  catch { r = { ok: false, error_code: 'offline' }; }
   $('btn-retry').hidden = r.ok;
-  if (!r.ok) { out.innerHTML = errorBlock(r.error_code, r.retry_after_seconds); return; }
+  if (!r.ok) {
+    const g = saved.current_reading;
+    out.innerHTML = `<div class="grid">${errorCard(r.error_code, r.retry_after_seconds)}
+      ${g ? heroCard(g, { freshness: 'stale' }, '마지막 정상값(유지됨) · ' + kst(g.fetched_at)) + deltaTile(g) + tiles(g) : '<div class="card span12">저장된 마지막 정상값이 아직 없습니다.</div>'}</div>`;
+    return;
+  }
   const x = r.reading;
-  out.innerHTML = readingBlock(x, { freshness: 'fresh', error_code: 'none' }, '이번 조회 결과입니다. 아래에서 원본 응답·정규화(저장 형식)·화면 표시를 나란히 대조합니다. (이 버튼 조회는 저장되지 않고, 일별 기록은 매일 자동 기록됩니다.)') +
-    `<div class="cols"><div><b>원본 응답</b><pre>${esc(JSON.stringify(r.raw, null, 2))}</pre></div>
-     <div><b>정규화 값(저장 형식)</b><pre>${esc(JSON.stringify(x, null, 2))}</pre></div>
-     <div><b>화면 표시값</b><pre>${esc(`${x.normalized_value} ${x.unit}\n출처 시각 ${kst(x.source_time)}\n조회 시각 ${kst(x.fetched_at)}`)}</pre></div></div>
-     <p>대조: 원본 current.temperature_2m = ${esc(r.raw.current.temperature_2m)}, 정규화 = ${esc(x.normalized_value)}, 화면 = ${esc(x.normalized_value)} → <b class="${r.raw.current.temperature_2m === x.normalized_value ? 'pass' : 'fail'}">${r.raw.current.temperature_2m === x.normalized_value ? '일치' : '불일치'}</b></p>`;
+  const same = r.raw.current.temperature_2m === x.normalized_value;
+  out.innerHTML = `<div class="grid">
+    ${heroCard(x, { freshness: 'fresh' }, '이번 조회 결과 · 이 버튼 조회는 저장하지 않고, 일별 기록은 매일 자동 기록됩니다.')}
+    ${deltaTile(x)}
+    ${tiles(x)}
+    <div class="card span12"><h2>원본 응답 · 정규화(저장 형식) · 화면 표시 대조</h2>
+      <div class="grid" style="margin:0">
+        <div class="span4"><span class="eyebrow">원본 응답</span><pre>${esc(JSON.stringify(r.raw, null, 2))}</pre></div>
+        <div class="span4"><span class="eyebrow">정규화 값(저장 형식)</span><pre>${esc(JSON.stringify(x, null, 2))}</pre></div>
+        <div class="span4"><span class="eyebrow">화면 표시값</span><pre>${esc(`${x.normalized_value} ${x.unit}\n출처 ${x.source_name}\n출처 시각 ${kst(x.source_time)}\n조회 시각 ${kst(x.fetched_at)}\n시간대 ${x.record_timezone}`)}</pre></div>
+      </div>
+      <p style="margin:10px 0 0">원본 temperature_2m = ${esc(r.raw.current.temperature_2m)} · 정규화 = ${esc(x.normalized_value)} · 화면 = ${esc(x.normalized_value)} → <b class="${same ? 'pass' : 'fail'}">${same ? '일치' : '불일치'}</b></p></div></div>`;
 }
 $('btn-live').onclick = liveFetch;
 $('btn-retry').onclick = liveFetch;
 liveFetch();
 
-/* ---------- ② 일별 기록 ---------- */
+/* ② 일별 기록: Tasker 막대 차트(최신 막대 강조) + Planex 상태 pill 표 */
 function renderDaily() {
   const rows = saved.daily_readings || [];
-  if (!rows.length) { $('daily-out').innerHTML = '<p>아직 저장된 일별 기록이 없습니다. 다음 자동 기록 뒤 표시됩니다.</p>'; return; }
+  if (!rows.length) { $('daily-out').innerHTML = '<div class="card">아직 저장된 일별 기록이 없습니다. 다음 자동 기록 뒤 표시됩니다.</div>'; return; }
   const st = saved.status;
-  let h = `<p>저장 상태: <span class="badge ${st.freshness === 'fresh' ? 'fresh' : 'stale'}">${esc(st.freshness)} / ${esc(st.error_code)}</span> · 일별 기록 ${rows.length}건 · 같은 KST 날짜는 한 행만 유지</p>
-  <table><thead><tr><th>날짜(KST)</th><th>값</th><th>단위</th><th>출처 시각</th><th>조회 시각</th><th>전일 대비</th></tr></thead><tbody>`;
+  const vals = rows.map((r) => r.normalized_value);
+  const lo = Math.min(0, ...vals), hi = Math.max(...vals, lo + 1);
+  const bars = rows.map((r, i) => `<div class="bar ${i === rows.length - 1 ? 'cur' : ''}"><b>${esc(r.normalized_value)}${esc(r.unit)}</b><i style="height:${Math.max(8, ((r.normalized_value - lo) / (hi - lo)) * 100)}px"></i><span>${esc(r.record_date.slice(5))}</span></div>`).join('');
+  let h = `<div class="grid"><div class="card span4"><p class="eyebrow">저장 상태</p>
+      <span class="pill ${st.freshness === 'fresh' ? 'p-fresh' : 'p-stale'}">${esc(st.freshness)} / ${esc(st.error_code)}</span>
+      <p style="margin:12px 0 0"><b>${rows.length}</b>건 보존 · 같은 KST 날짜는 한 행만 유지</p>
+      <div class="bars">${bars}</div></div>
+    <div class="card span8"><table><thead><tr><th>날짜(KST)</th><th>값</th><th>출처 시각</th><th>조회 시각</th><th>전일 대비</th></tr></thead><tbody>`;
   rows.forEach((r, i) => {
-    let d = '—(비교할 이전 날짜 없음)';
+    let d = '<span class="mute">비교할 이전 날짜 없음</span>';
     if (i > 0) {
       const p = rows[i - 1];
-      d = p.unit !== r.unit ? '단위가 달라 계산하지 않음' : `${fmtSigned(Math.round((r.normalized_value - p.normalized_value) * 1e6) / 1e6)} ${esc(r.unit)} (${esc(r.normalized_value)} − ${esc(p.normalized_value)})`;
+      d = p.unit !== r.unit ? '단위가 달라 계산하지 않음' : (() => { const s = Math.round((r.normalized_value - p.normalized_value) * 1e6) / 1e6; return `<span class="dchip ${s > 0 ? '' : s < 0 ? 'down' : 'flat'}">${esc(sgn(s))} ${esc(r.unit)}</span> <span class="mute">(${esc(r.normalized_value)} − ${esc(p.normalized_value)})</span>`; })();
     }
-    h += `<tr><td>${esc(r.record_date)}</td><td>${esc(r.normalized_value)}</td><td>${esc(r.unit)}</td><td>${esc(kst(r.reading.source_time))}</td><td>${esc(kst(r.last_fetched_at))}</td><td>${d}</td></tr>`;
+    h += `<tr><td>${esc(r.record_date)}</td><td>${esc(r.normalized_value)} ${esc(r.unit)}</td><td>${esc(kst(r.reading.source_time))}</td><td>${esc(kst(r.last_fetched_at))}</td><td>${d}</td></tr>`;
   });
-  $('daily-out').innerHTML = h + '</tbody></table><p class="note">전일 대비 = 오늘 저장값 − 직전 날짜 저장값. 화면은 저장된 두 값에서 직접 계산합니다.</p>';
+  $('daily-out').innerHTML = h + '</tbody></table><p class="mute" style="font-size:.8rem;margin:8px 0 0">전일 대비 = 해당 날짜 저장값 − 직전 날짜 저장값. 화면은 저장된 두 값에서 직접 계산합니다.</p></div></div>';
 }
 renderDaily();
 
-/* ---------- ③ 합성 재생 ---------- */
+/* ③ 합성 재생: iDraft 요약 카드(작은 숫자 타일) + Planex 상태 pill */
 const NAMES = ['normal-d1-a', 'normal-d1-b', 'normal-d2', 'timeout', 'auth-401', 'rate-429', 'offline', 'schema-break', 'recover-d2'];
 const fixtures = {};
 for (const n of NAMES) fixtures[n] = await (await fetch(`./fixtures/${n}.json`)).json();
@@ -151,16 +231,21 @@ let rpLog = [];
 $('rp-buttons').innerHTML = '<button class="ghost" data-a="reset">초기화(reset)</button>' + NAMES.map((n) => `<button class="${n.startsWith('normal') || n === 'recover-d2' ? 'ghost' : ''}" data-a="${n}">${esc(LABEL[n])}</button>`).join('');
 function renderRp() {
   const s = rp;
-  if (!s.status) { $('rp-out').innerHTML = '<p>합성 상태가 비어 있습니다. 버튼을 위에서부터 눌러 보세요.</p>'; return; }
-  const code = s.status.error_code;
-  let h = `<p>상태: <span class="badge ${s.status.freshness === 'fresh' ? 'fresh' : 'stale'}">${esc(s.status.freshness)}</span> <code>error_code=${esc(code)}</code> · 일별 행 ${s.daily_readings.length}건 · 마지막 정상값 ${esc(s.current_reading.normalized_value)} ${esc(s.current_reading.unit)}${s.status.freshness === 'stale' ? ' <span class="badge stale">오래된 값(stale)</span>' : ''}</p>`;
+  if (!s.status) { $('rp-out').innerHTML = '<div class="card">합성 상태가 비어 있습니다. 위 버튼을 왼쪽부터 눌러 보세요.</div>'; return; }
+  const code = s.status.error_code, stale = s.status.freshness === 'stale';
+  let h = `<div class="grid"><div class="card span6" style="background:#0f1217"><p class="eyebrow">합성 마지막 정상값</p>
+      <div class="num" style="font-size:3.4rem">${esc(s.current_reading.normalized_value)}<span class="unit">${esc(s.current_reading.unit)}</span></div>
+      ${stale ? '<span class="pill p-stale">오래된 값(stale)</span>' : '<span class="pill p-fresh">fresh</span>'}
+      <div class="summary"><div class="tile"><span class="k">freshness</span><span class="v">${esc(s.status.freshness)}</span></div><div class="tile"><span class="k">error_code</span><span class="v">${esc(code)}</span></div><div class="tile"><span class="k">일별 행</span><span class="v">${s.daily_readings.length}건</span></div></div></div>`;
   if (code !== 'none') {
     const i = ERROR_INFO[code];
-    h += `<p><span class="badge err">${esc(i.label)}</span></p><p><b>무슨 일:</b> ${esc(i.what)}${s.last_run.retry_after_seconds ? ` (Retry-After ${s.last_run.retry_after_seconds}초)` : ''}</p><p><b>다음 조치:</b> ${esc(i.next)}</p><div class="row"><button data-a="recover-d2">다시 시도</button></div>`;
+    h += `<div class="card span6"><span class="pill p-err">${esc(i.label)}</span><p style="margin:10px 0 4px"><b>무슨 일</b> · ${esc(i.what)}${s.last_run.retry_after_seconds ? ` (Retry-After ${s.last_run.retry_after_seconds}초)` : ''}</p><p style="margin:0"><b>다음 조치</b> · ${esc(i.next)}</p><div class="row"><button data-a="recover-d2">다시 시도</button></div></div>`;
+  } else {
+    h += `<div class="card span6"><span class="pill p-fresh">정상</span><p style="margin:10px 0 0" class="mute">실패 버튼을 눌러 상태·설명·다음 조치를 확인하세요.</p></div>`;
   }
-  h += `<table><thead><tr><th>날짜(합성)</th><th>값</th><th>단위</th></tr></thead><tbody>${s.daily_readings.map((r) => `<tr><td>${esc(r.record_date)}</td><td>${esc(r.normalized_value)}</td><td>${esc(r.unit)}</td></tr>`).join('')}</tbody></table>`;
-  if (s.last_comparison.state === 'comparable') h += `<p>전일 대비(합성): ${esc(fmtSigned(s.last_comparison.signed))} ${esc(s.last_comparison.unit)}</p>`;
-  h += `<p style="color:var(--mute);font-size:.85rem">재생 순서: ${esc(rpLog.join(' → '))}</p>`;
+  h += `<div class="card span12"><table><thead><tr><th>날짜(합성)</th><th>값</th><th>단위</th></tr></thead><tbody>${s.daily_readings.map((r) => `<tr><td>${esc(r.record_date)}</td><td>${esc(r.normalized_value)}</td><td>${esc(r.unit)}</td></tr>`).join('')}</tbody></table>`;
+  if (s.last_comparison.state === 'comparable') h += `<p style="margin:8px 0 0">전일 대비(합성): <span class="dchip">${esc(sgn(s.last_comparison.signed))} ${esc(s.last_comparison.unit)}</span></p>`;
+  h += `<p class="mute" style="font-size:.8rem;margin:8px 0 0">재생 순서: ${esc(rpLog.join(' → '))}</p></div></div>`;
   $('rp-out').innerHTML = h;
 }
 function act(a) {
@@ -190,7 +275,7 @@ $('btn-verify').onclick = () => {
     }
     rows += `<tr><td>${esc(title)}</td><td>${esc(steps.map((n) => fixtures[n].fixture_id).join(' → '))}</td><td class="${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL' + esc(detail)}</td></tr>`;
   }
-  $('verify-out').innerHTML = `<table><thead><tr><th>시나리오</th><th>순서</th><th>결과</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $('verify-out').innerHTML = `<div class="card"><table><thead><tr><th>시나리오</th><th>순서</th><th>결과</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 };
 </script>
 </body>
