@@ -1,0 +1,72 @@
+{
+  "daily_readings": [
+    {
+      "record_id": "seoul-temperature-2m-2026-12-06",
+      "signal_id": "seoul-temperature-2m",
+      "record_date": "2026-12-06",
+      "normalized_value": 10.1,
+      "unit": "°C",
+      "first_fetched_at": "2026-12-06T06:15:21.851Z",
+      "last_fetched_at": "2026-12-06T06:15:21.851Z",
+      "reading": {
+        "signal_id": "seoul-temperature-2m",
+        "normalized_value": 10.1,
+        "unit": "°C",
+        "source_name": "Open-Meteo (서울 37.5665,126.9780 현재 기온)",
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780&current=temperature_2m&timezone=Asia%2FSeoul",
+        "source_time": "2026-12-06T06:15:00.000Z",
+        "fetched_at": "2026-12-06T06:15:21.851Z",
+        "record_timezone": "Asia/Seoul",
+        "record_date": "2026-12-06"
+      },
+      "raw": {
+        "latitude": 37.55,
+        "longitude": 127,
+        "generationtime_ms": 0.01811981201171875,
+        "utc_offset_seconds": 32400,
+        "timezone": "Asia/Seoul",
+        "timezone_abbreviation": "GMT+9",
+        "elevation": 34,
+        "current_units": {
+          "time": "iso8601",
+          "interval": "seconds",
+          "temperature_2m": "°C"
+        },
+        "current": {
+          "time": "2026-12-06T15:15",
+          "interval": 900,
+          "temperature_2m": 10.1
+        }
+      }
+    }
+  ],
+  "current_reading": {
+    "signal_id": "seoul-temperature-2m",
+    "normalized_value": 10.1,
+    "unit": "°C",
+    "source_name": "Open-Meteo (서울 37.5665,126.9780 현재 기온)",
+    "source_url": "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780&current=temperature_2m&timezone=Asia%2FSeoul",
+    "source_time": "2026-12-06T06:15:00.000Z",
+    "fetched_at": "2026-12-06T06:15:21.851Z",
+    "record_timezone": "Asia/Seoul",
+    "record_date": "2026-12-06"
+  },
+  "status": {
+    "freshness": "fresh",
+    "error_code": "none"
+  },
+  "last_comparison": {
+    "state": "insufficient",
+    "direction": null,
+    "magnitude": null,
+    "unit": null,
+    "signed": null
+  },
+  "last_run": {
+    "fixture_id": null,
+    "at": "2026-12-06T06:15:21.851Z",
+    "outcome": "success",
+    "error_code": "none",
+    "retry_after_seconds": null
+  }
+}

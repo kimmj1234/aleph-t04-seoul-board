@@ -1,0 +1,27 @@
+name: daily-record
+on:
+  schedule:
+    - cron: '10 16 * * *'   # 매일 01:10 KST
+    - cron: '10 4 * * *'    # 매일 13:10 KST (같은 날 재성공은 같은 행을 갱신)
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: record
+        run: node scripts/record.js
+        continue-on-error: true   # 실패해도 status만 stale로 기록되어 커밋된다
+      - name: commit
+        run: |
+          git config user.name "daily-record"
+          git config user.email "daily-record@users.noreply.github.com"
+          git add public/data/state.json
+          git diff --cached --quiet || git commit -m "data: daily record"
+          git push

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 진짜 정보판 — 서울 현재 기온</title>
+<style>
+  :root { --bg:#f7f7f4; --card:#fff; --ink:#1d2433; --mute:#5b6577; --line:#dcdfe6; --ok:#17794a; --warn:#a15c00; --bad:#b3261e; --acc:#1f4fd8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  .sub { color: var(--mute); margin: 0 0 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  .big { font-size: 2.6rem; font-weight: 700; line-height: 1.1; }
+  .badge { display:inline-block; padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; border:1px solid currentColor; }
+  .fresh { color: var(--ok); } .stale { color: var(--warn); } .err { color: var(--bad); }
+  dl { display:grid; grid-template-columns: 9em 1fr; gap: 4px 12px; margin: 12px 0 0; }
+  dt { color: var(--mute); } dd { margin: 0; word-break: break-all; }
+  table { width:100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align:left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--acc); background: var(--acc); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color: var(--acc); }
+  button:focus-visible { outline: 3px solid #9bb4ff; outline-offset: 2px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin: 8px 0; }
+  .cols { display:grid; grid-template-columns: repeat(auto-fit,minmax(250px,1fr)); gap: 12px; }
+  pre { background:#f1f2f6; border-radius: 8px; padding: 10px; overflow:auto; font-size:.8rem; margin:4px 0 0; }
+  .note { background:#fff6e5; border:1px solid #f0d49b; border-radius:8px; padding:8px 12px; font-size:.9rem; }
+  .pass { color: var(--ok); font-weight:700; } .fail { color: var(--bad); font-weight:700; }
+  ol { padding-left: 1.2em; margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>오늘의 진짜 정보판 — 서울 현재 기온</h1>
+  <p class="sub">공개 날씨 데이터(Open-Meteo, API 키 없음)를 조회·저장하고, 일별 기록으로 전일 대비 변화를 보여 줍니다. 로그인 없이 누구나 볼 수 있습니다.</p>
+
+  <section id="live" aria-labelledby="h-live">
+    <h2 id="h-live">① 실제 조회 (서버 경로 /api/live)</h2>
+    <div class="row"><button id="btn-live">지금 조회</button><button id="btn-retry" class="ghost" hidden>다시 시도</button></div>
+    <div id="live-out" aria-live="polite">불러오는 중…</div>
+  </section>
+
+  <section id="daily" aria-labelledby="h-daily">
+    <h2 id="h-daily">② 일별 기록 (저장된 실제 조회 · 기준 시간대 Asia/Seoul)</h2>
+    <div id="daily-out">불러오는 중…</div>
+  </section>
+
+  <section id="replay" aria-labelledby="h-replay">
+    <h2 id="h-replay">③ 실패 5유형 재현 (합성 테스트 데이터만 사용)</h2>
+    <p class="note">여기의 값(100·105·120 pt, 2026-08-24/25 등)은 모두 <b>합성 fixture</b>이며 위 ①②의 실제 기록과 분리되어 있고 실제 기록을 대체하지 않습니다.</p>
+    <div class="row" id="rp-buttons"></div>
+    <div id="rp-out"></div>
+    <div class="row"><button id="btn-verify" class="ghost">전체 시나리오 자동 검증</button></div>
+    <div id="verify-out"></div>
+  </section>
+
+  <section aria-labelledby="h-how">
+    <h2 id="h-how">짧은 확인 방법</h2>
+    <ol>
+      <li>어디로: 이 페이지(/) — 로그인 없이 열립니다.</li>
+      <li>3단계: ① [지금 조회] 클릭 → ② ③번 섹션에서 [실패 재현] 버튼 중 하나 클릭 → ③ [다시 시도] 클릭.</li>
+      <li>통과 시: ①에 값·단위·출처·출처 시각·조회 시각·시간대가 보이고, ③에서 실패 뒤 마지막 정상값 105 pt와 “오래된 값(stale)” 표시, 복구 뒤 fresh / none이 보입니다.</li>
+      <li>안 될 때: 오류 유형(응답 지연/소스 거부/호출 제한/오프라인/응답 형식 변경), 설명, 다음 조치와 마지막 정상값(stale)이 보입니다.</li>
+    </ol>
+  </section>
+</main>
+
+<script type="module">
+import { kstDate, emptyState, runFixture, ERROR_INFO, SOURCE } from './core.mjs';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const kst = (iso) => iso ? new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(iso)) + ' (KST, UTC+9)' : '출처가 시각을 제공하지 않음';
+const fmtSigned = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
+
+let saved = emptyState();
+try { saved = await (await fetch('./data/state.json', { cache: 'no-store' })).json(); } catch { /* 첫 배포 직후 등 */ }
+
+/* ---------- ① 실제 조회 ---------- */
+function lastGood() { return saved.current_reading; }
+function readingBlock(r, status, note) {
+  const badge = status.freshness === 'fresh' ? '<span class="badge fresh">fresh · 최신</span>' : `<span class="badge stale">stale · 오래된 값</span>`;
+  return `<div class="big">${esc(r.normalized_value)} ${esc(r.unit)}</div> ${badge}${note ? `<p>${note}</p>` : ''}
+  <dl>
+    <dt>값 / 단위</dt><dd>${esc(r.normalized_value)} / ${esc(r.unit)}</dd>
+    <dt>출처</dt><dd>${esc(r.source_name)}<br><a href="${esc(r.source_url)}" rel="noopener">${esc(r.source_url)}</a></dd>
+    <dt>출처 시각</dt><dd>${esc(kst(r.source_time))}</dd>
+    <dt>조회 시각</dt><dd>${esc(kst(r.fetched_at))}</dd>
+    <dt>기준 시간대</dt><dd>${esc(r.record_timezone)} (기록 날짜 ${esc(r.record_date)})</dd>
+  </dl>`;
+}
+function errorBlock(code, retryAfter) {
+  const i = ERROR_INFO[code];
+  const g = lastGood();
+  return `<p><span class="badge err">실패 · ${esc(i.label)}</span> <code>error_code=${esc(code)}</code></p>
+    <p><b>무슨 일:</b> ${esc(i.what)}${retryAfter ? ` (Retry-After ${esc(retryAfter)}초)` : ''}</p>
+    <p><b>다음 조치:</b> ${esc(i.next)}</p>
+    ${g ? '<p><b>마지막 정상값(유지됨):</b></p>' + readingBlock(g, { freshness: 'stale', error_code: code }) : '<p>저장된 마지막 정상값이 아직 없습니다.</p>'}`;
+}
+async function liveFetch() {
+  const out = $('live-out');
+  out.textContent = '조회 중…';
+  let r;
+  try { r = await (await fetch('/api/live', { cache: 'no-store' })).json(); }
+  catch { r = { ok: false, error_code: navigator.onLine === false ? 'offline' : 'offline' }; }
+  $('btn-retry').hidden = r.ok;
+  if (!r.ok) { out.innerHTML = errorBlock(r.error_code, r.retry_after_seconds); return; }
+  const x = r.reading;
+  out.innerHTML = readingBlock(x, { freshness: 'fresh', error_code: 'none' }, '이번 조회 결과입니다. 아래에서 원본 응답·정규화(저장 형식)·화면 표시를 나란히 대조합니다. (이 버튼 조회는 저장되지 않고, 일별 기록은 매일 자동 기록됩니다.)') +
+    `<div class="cols"><div><b>원본 응답</b><pre>${esc(JSON.stringify(r.raw, null, 2))}</pre></div>
+     <div><b>정규화 값(저장 형식)</b><pre>${esc(JSON.stringify(x, null, 2))}</pre></div>
+     <div><b>화면 표시값</b><pre>${esc(`${x.normalized_value} ${x.unit}\n출처 시각 ${kst(x.source_time)}\n조회 시각 ${kst(x.fetched_at)}`)}</pre></div></div>
+     <p>대조: 원본 current.temperature_2m = ${esc(r.raw.current.temperature_2m)}, 정규화 = ${esc(x.normalized_value)}, 화면 = ${esc(x.normalized_value)} → <b class="${r.raw.current.temperature_2m === x.normalized_value ? 'pass' : 'fail'}">${r.raw.current.temperature_2m === x.normalized_value ? '일치' : '불일치'}</b></p>`;
+}
+$('btn-live').onclick = liveFetch;
+$('btn-retry').onclick = liveFetch;
+liveFetch();
+
+/* ---------- ② 일별 기록 ---------- */
+function renderDaily() {
+  const rows = saved.daily_readings || [];
+  if (!rows.length) { $('daily-out').innerHTML = '<p>아직 저장된 일별 기록이 없습니다. 다음 자동 기록 뒤 표시됩니다.</p>'; return; }
+  const st = saved.status;
+  let h = `<p>저장 상태: <span class="badge ${st.freshness === 'fresh' ? 'fresh' : 'stale'}">${esc(st.freshness)} / ${esc(st.error_code)}</span> · 일별 기록 ${rows.length}건 · 같은 KST 날짜는 한 행만 유지</p>
+  <table><thead><tr><th>날짜(KST)</th><th>값</th><th>단위</th><th>출처 시각</th><th>조회 시각</th><th>전일 대비</th></tr></thead><tbody>`;
+  rows.forEach((r, i) => {
+    let d = '—(비교할 이전 날짜 없음)';
+    if (i > 0) {
+      const p = rows[i - 1];
+      d = p.unit !== r.unit ? '단위가 달라 계산하지 않음' : `${fmtSigned(Math.round((r.normalized_value - p.normalized_value) * 1e6) / 1e6)} ${esc(r.unit)} (${esc(r.normalized_value)} − ${esc(p.normalized_value)})`;
+    }
+    h += `<tr><td>${esc(r.record_date)}</td><td>${esc(r.normalized_value)}</td><td>${esc(r.unit)}</td><td>${esc(kst(r.reading.source_time))}</td><td>${esc(kst(r.last_fetched_at))}</td><td>${d}</td></tr>`;
+  });
+  $('daily-out').innerHTML = h + '</tbody></table><p class="note">전일 대비 = 오늘 저장값 − 직전 날짜 저장값. 화면은 저장된 두 값에서 직접 계산합니다.</p>';
+}
+renderDaily();
+
+/* ---------- ③ 합성 재생 ---------- */
+const NAMES = ['normal-d1-a', 'normal-d1-b', 'normal-d2', 'timeout', 'auth-401', 'rate-429', 'offline', 'schema-break', 'recover-d2'];
+const fixtures = {};
+for (const n of NAMES) fixtures[n] = await (await fetch(`./fixtures/${n}.json`)).json();
+const LABEL = { 'normal-d1-a': '정상 1일차 A', 'normal-d1-b': '정상 1일차 B(같은 날 재조회)', 'normal-d2': '정상 2일차', 'timeout': '실패 재현: 응답 지연', 'auth-401': '실패 재현: 401 거부', 'rate-429': '실패 재현: 호출 제한', 'offline': '실패 재현: 오프라인', 'schema-break': '실패 재현: 형식 변경', 'recover-d2': '다시 시도 (T04-RECOVER-D2 재생)' };
+let rp = emptyState();
+let rpLog = [];
+$('rp-buttons').innerHTML = '<button class="ghost" data-a="reset">초기화(reset)</button>' + NAMES.map((n) => `<button class="${n.startsWith('normal') || n === 'recover-d2' ? 'ghost' : ''}" data-a="${n}">${esc(LABEL[n])}</button>`).join('');
+function renderRp() {
+  const s = rp;
+  if (!s.status) { $('rp-out').innerHTML = '<p>합성 상태가 비어 있습니다. 버튼을 위에서부터 눌러 보세요.</p>'; return; }
+  const code = s.status.error_code;
+  let h = `<p>상태: <span class="badge ${s.status.freshness === 'fresh' ? 'fresh' : 'stale'}">${esc(s.status.freshness)}</span> <code>error_code=${esc(code)}</code> · 일별 행 ${s.daily_readings.length}건 · 마지막 정상값 ${esc(s.current_reading.normalized_value)} ${esc(s.current_reading.unit)}${s.status.freshness === 'stale' ? ' <span class="badge stale">오래된 값(stale)</span>' : ''}</p>`;
+  if (code !== 'none') {
+    const i = ERROR_INFO[code];
+    h += `<p><span class="badge err">${esc(i.label)}</span></p><p><b>무슨 일:</b> ${esc(i.what)}${s.last_run.retry_after_seconds ? ` (Retry-After ${s.last_run.retry_after_seconds}초)` : ''}</p><p><b>다음 조치:</b> ${esc(i.next)}</p><div class="row"><button data-a="recover-d2">다시 시도</button></div>`;
+  }
+  h += `<table><thead><tr><th>날짜(합성)</th><th>값</th><th>단위</th></tr></thead><tbody>${s.daily_readings.map((r) => `<tr><td>${esc(r.record_date)}</td><td>${esc(r.normalized_value)}</td><td>${esc(r.unit)}</td></tr>`).join('')}</tbody></table>`;
+  if (s.last_comparison.state === 'comparable') h += `<p>전일 대비(합성): ${esc(fmtSigned(s.last_comparison.signed))} ${esc(s.last_comparison.unit)}</p>`;
+  h += `<p style="color:var(--mute);font-size:.85rem">재생 순서: ${esc(rpLog.join(' → '))}</p>`;
+  $('rp-out').innerHTML = h;
+}
+function act(a) {
+  if (a === 'reset') { rp = emptyState(); rpLog = ['reset']; }
+  else { rp = runFixture(rp, fixtures[a]); rpLog.push(fixtures[a].fixture_id); }
+  renderRp();
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('#replay [data-a]'); if (b) act(b.dataset.a); });
+renderRp();
+
+/* 자동 검증: README의 재생 순서를 모두 돌려 fixture의 expected와 대조 */
+$('btn-verify').onclick = () => {
+  const seqs = [
+    ['정상·일별 저장', ['normal-d1-a', 'normal-d1-b', 'normal-d2']],
+    ...['timeout', 'auth-401', 'rate-429', 'offline', 'schema-break'].map((f) => [`실패 ${fixtures[f].fixture_id}`, ['normal-d1-a', 'normal-d1-b', f]]),
+    ['오류 뒤 회복', ['normal-d1-a', 'normal-d1-b', 'timeout', 'recover-d2']],
+  ];
+  let rows = '';
+  for (const [title, steps] of seqs) {
+    let s = emptyState(); let ok = true; let detail = '';
+    for (const n of steps) {
+      s = runFixture(s, fixtures[n]);
+      const ex = fixtures[n].expected;
+      const got = { freshness: s.status.freshness, error_code: s.status.error_code, row_count: s.daily_readings.length, stored_value: s.current_reading.normalized_value, delta: s.last_comparison.magnitude };
+      const bad = Object.keys(got).filter((k) => got[k] !== ex[k]);
+      if (bad.length) { ok = false; detail += ` ${fixtures[n].fixture_id}:${bad.join(',')}`; }
+    }
+    rows += `<tr><td>${esc(title)}</td><td>${esc(steps.map((n) => fixtures[n].fixture_id).join(' → '))}</td><td class="${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL' + esc(detail)}</td></tr>`;
+  }
+  $('verify-out').innerHTML = `<table><thead><tr><th>시나리오</th><th>순서</th><th>결과</th></tr></thead><tbody>${rows}</tbody></table>`;
+};
+</script>
+</body>
+</html>
