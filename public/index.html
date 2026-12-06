@@ -3,249 +3,425 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#eef2f6">
 <title>오늘의 진짜 정보판 — 서울 현재 기온</title>
+<meta name="description" content="Open-Meteo의 서울 현재 기온을 조회·저장하고, 일별 기록으로 전일 대비 변화를 보여 주는 공개 정보판입니다.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap">
 <style>
-  /* 레퍼런스: 레퍼런스.md (핀별 출처 기록) */
-  :root { --bg:#0a0c0f; --card:#14171c; --card2:#1a1e25; --line:#252b34; --ink:#e9edf3; --mute:#8b94a3; --ok:#4fe0a0; --warn:#ffc15e; --bad:#ff7b72; --info:#7fb6ff; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Inter",system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 72px; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
-  header h1 { font-size: 1.05rem; font-weight:600; margin:0; display:flex; align-items:center; gap:10px; }
-  .logo { width:26px; height:26px; border-radius:8px; background:linear-gradient(135deg,#cfe8ff,#7fb6ff); display:inline-block; }
-  .tag { color:var(--mute); font-size:.85rem; }
-  h2 { font-size: .95rem; font-weight:600; margin:0 0 12px; color:var(--ink); }
-  .eyebrow { font-size:.8rem; color:var(--mute); margin:0 0 6px; }
-  .grid { display:grid; gap:12px; grid-template-columns: repeat(12, 1fr); margin-bottom:12px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:18px; min-width:0; }
-  .span12 { grid-column: span 12; } .span8 { grid-column: span 8; } .span4 { grid-column: span 4; } .span3 { grid-column: span 3; } .span6 { grid-column: span 6; }
-  @media (max-width: 820px) { .span8,.span4,.span6 { grid-column: span 12; } .span3 { grid-column: span 6; } }
-  /* Novamint(Total balance 카드): 밝은 하늘색 그라데이션 히어로 + 소수부 흐리게 */
-  .hero { color:#0c1b33; border:none; position:relative; overflow:hidden; min-height:230px; display:flex; flex-direction:column; justify-content:space-between; }
-  .hero .eyebrow { color:rgba(12,27,51,.7); }
-  .num { font-size: clamp(3.6rem, 12vw, 6.4rem); line-height:1; font-weight:300; letter-spacing:-.03em; }
-  .num .dec { opacity:.45; } .num .unit { font-size:.38em; font-weight:400; margin-left:.12em; letter-spacing:0; }
-  .chip { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:.78rem; font-weight:600; background:rgba(255,255,255,.75); color:#0c1b33; }
-  /* Planex: 색 채운 상태 pill */
-  .pill { display:inline-block; padding:2px 10px; border-radius:8px; font-size:.78rem; font-weight:600; }
-  .p-fresh { background:rgba(79,224,160,.16); color:var(--ok); } .p-stale { background:rgba(255,193,94,.16); color:var(--warn); } .p-err { background:rgba(255,123,114,.16); color:var(--bad); } .p-info { background:rgba(127,182,255,.16); color:var(--info); }
-  /* Weathry(Today's Highlight): 좌상단 라벨 + 하단 값 타일 */
-  .tile { background:var(--card2); border:1px solid var(--line); border-radius:16px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; min-height:104px; }
-  .tile .k { color:var(--mute); font-size:.78rem; } .tile .v { font-size:1.05rem; font-weight:600; word-break:break-word; } .tile .s { color:var(--mute); font-size:.75rem; }
-  .tile a { color:var(--info); text-decoration:none; }
-  /* 828662400229095983: 거대 숫자 + 초록 증감 chip */
-  .delta .big { font-size:3.4rem; font-weight:300; line-height:1; letter-spacing:-.03em; margin:10px 0; }
-  .up { color:var(--ok); } .down { color:var(--bad); }
-  .dchip { display:inline-block; padding:2px 8px; border-radius:6px; font-size:.78rem; font-weight:600; background:rgba(79,224,160,.16); color:var(--ok); }
-  .dchip.down { background:rgba(255,123,114,.16); color:var(--bad); } .dchip.flat { background:rgba(139,148,163,.18); color:var(--mute); }
-  /* 검정 pill 버튼(Planex "Create Project") → 어두운 배경에서는 흰 pill */
-  button { font:inherit; font-weight:600; padding:9px 18px; border-radius:999px; border:1px solid #fff; background:#fff; color:#0a0c0f; cursor:pointer; }
-  button.ghost { background:transparent; color:var(--ink); border-color:#3a4150; }
-  button.dark { background:#0c1b33; color:#fff; border-color:#0c1b33; }
-  button:focus-visible { outline:3px solid #7fb6ff; outline-offset:2px; }
-  .row { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0; }
-  pre { background:#0d1015; border:1px solid var(--line); border-radius:12px; padding:10px; overflow:auto; font-size:.74rem; margin:6px 0 0; color:#c8d1df; max-height:260px; }
-  table { width:100%; border-collapse:collapse; font-size:.88rem; }
-  th { text-align:left; color:var(--mute); font-weight:500; font-size:.78rem; }
-  th, td { padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
-  tr:last-child td { border-bottom:none; }
-  .note { background:rgba(255,193,94,.1); border:1px solid rgba(255,193,94,.3); border-radius:12px; padding:8px 12px; font-size:.85rem; color:#ffd88a; margin:0 0 10px; }
-  .pass { color:var(--ok); font-weight:700; } .fail { color:var(--bad); font-weight:700; }
-  .mute { color:var(--mute); } code { background:#0d1015; padding:1px 6px; border-radius:6px; font-size:.82em; }
-  a { color:var(--info); }
-  /* Tasker: 막대 차트, 마지막(선택) 막대만 어둡게 강조 + 툴팁식 라벨 */
-  .bars { display:flex; align-items:flex-end; gap:10px; height:150px; padding:8px 4px 0; }
-  .bar { flex:1; max-width:56px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:6px; }
-  .bar i { display:block; width:100%; border-radius:8px 8px 4px 4px; background:#2a303b; }
-  .bar.cur i { background:linear-gradient(180deg,#cfe8ff,#7fb6ff); }
-  .bar b { font-size:.78rem; } .bar span { font-size:.72rem; color:var(--mute); }
-  ol { padding-left:1.2em; margin:4px 0; } li { margin:4px 0; }
-  /* iDraft: 어두운 요약 카드 + 작은 숫자 타일 3개 */
-  .summary { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
-  .summary .tile { background:#e9edf3; color:#0a0c0f; border:none; min-height:84px; }
-  .summary .tile .k { color:#4a5363; }
+/* 디자인 근거: 레퍼런스.md (Pinterest 핀별 기록) + 스킬 지침(impeccable, frontend-design, emil-design-eng, motion-*, make-interfaces-feel-better) */
+:root {
+  --ground:#eef2f6; --surface:#ffffff; --surface-2:#f6f8fb; --line:#d9e0ea; --line-strong:#b9c4d4;
+  --ink:#0f1b2d; --ink-2:#34445c; --mute:#566680;
+  --accent:#1747d6; --accent-ink:#ffffff; --accent-soft:#e3ebff;
+  --ok:#0a7a55; --ok-bg:#dcf5ea; --warn:#8a5300; --warn-bg:#fdecc8; --bad:#b3261e; --bad-bg:#fde3e0; --info:#1747d6; --info-bg:#e3ebff;
+  --r-lg:20px; --r-md:14px; --r-sm:10px;
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-io:cubic-bezier(.77,0,.175,1);
+  --font-ui:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  --font-num:"Bricolage Grotesque","Pretendard Variable",system-ui,sans-serif;
+  --shadow-1:0 1px 2px rgba(15,27,45,.06),0 4px 14px rgba(15,27,45,.05);
+}
+*,*::before,*::after { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; overflow-x:clip; scroll-behavior:smooth; }
+body { margin:0; overflow-x:clip; background:var(--ground); color:var(--ink); font:400 16px/1.6 var(--font-ui); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; font-variant-numeric:tabular-nums; }
+::selection { background:#cdd9ff; color:var(--ink); }
+* { scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent; }
+a { color:var(--accent); text-underline-offset:3px; text-decoration-thickness:1px; }
+a:hover { text-decoration-thickness:2px; }
+h1,h2,h3 { margin:0; text-wrap:balance; line-height:1.25; }
+p { margin:0; text-wrap:pretty; }
+code { font:500 .84em/1 ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:2px 6px; }
+
+.skip { position:absolute; left:12px; top:-60px; background:var(--ink); color:#fff; padding:10px 16px; border-radius:var(--r-sm); z-index:50; }
+.skip:focus { top:12px; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px; border-radius:6px; }
+
+/* 상단 바 */
+.top { position:sticky; top:0; z-index:20; background:rgba(238,242,246,.86); backdrop-filter:saturate(1.4) blur(10px); border-bottom:1px solid var(--line); }
+.top-in { max-width:1120px; margin:0 auto; padding:10px 20px; display:flex; align-items:center; gap:12px; }
+.brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:1rem; letter-spacing:-.01em; margin-right:auto; }
+.mark { width:28px; height:28px; border-radius:9px; background:linear-gradient(135deg,#5b8cff,#66d1c1 55%,#f2c14e); box-shadow:inset 0 0 0 1px rgba(255,255,255,.5); }
+.brand small { font-weight:500; color:var(--mute); font-size:.82rem; }
+@media (max-width:640px){ .brand small { display:none; } }
+
+/* 버튼 */
+.btn { font:600 .95rem/1 var(--font-ui); display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 18px; border-radius:999px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; transition-property:transform,background-color,border-color,color; transition-duration:160ms; transition-timing-function:var(--ease-out); -webkit-tap-highlight-color:transparent; }
+.btn:active { transform:scale(.97); }
+.btn.secondary { background:var(--surface); color:var(--ink); border-color:var(--line-strong); }
+.btn.accent { background:var(--accent); border-color:var(--accent); }
+.btn.quiet { background:transparent; color:var(--ink-2); border-color:var(--line-strong); min-height:40px; padding:0 14px; font-weight:500; }
+.btn[hidden] { display:none; }
+@media (hover:hover) and (pointer:fine){
+  .btn:hover { transform:translateY(-1px); background:#1e2d45; }
+  .btn.secondary:hover { background:#fff; border-color:var(--ink); }
+  .btn.accent:hover { background:#0f37b4; }
+  .btn.quiet:hover { background:var(--surface); color:var(--ink); }
+  .btn:active { transform:scale(.97); }
+}
+.btn svg { width:18px; height:18px; flex:none; }
+
+/* 레이아웃 */
+main { max-width:1120px; margin:0 auto; padding:28px 20px 72px; }
+.block { margin-top:56px; }
+.block-head { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:8px 24px; margin-bottom:18px; }
+.block-head h2 { font-size:1.45rem; font-weight:700; letter-spacing:-.02em; }
+.block-head p { color:var(--mute); max-width:56ch; font-size:.95rem; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow-1); }
+
+/* 상태 pill */
+.pill { display:inline-flex; align-items:center; gap:7px; padding:5px 12px 5px 10px; border-radius:999px; font-size:.84rem; font-weight:600; line-height:1.2; animation:pop .32s var(--ease-out) both; }
+.pill::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; flex:none; }
+.pill.ok { background:var(--ok-bg); color:var(--ok); } .pill.warn { background:var(--warn-bg); color:var(--warn); } .pill.bad { background:var(--bad-bg); color:var(--bad); } .pill.info { background:var(--info-bg); color:var(--info); } .pill.idle { background:var(--surface-2); color:var(--mute); border:1px solid var(--line); }
+.pill.warn::before { position:relative; }
+.pill.warn { position:relative; }
+.status-live { animation:none; }
+
+/* 히어로: 실제 조회 */
+.hero { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:16px; }
+@media (max-width:900px){ .hero { grid-template-columns:minmax(0,1fr); } }
+.reading { padding:28px 28px 24px; position:relative; overflow:hidden; }
+.reading-top { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
+.reading-top h2 { font-size:1.05rem; font-weight:600; color:var(--ink-2); margin-right:auto; }
+.value { display:flex; align-items:baseline; gap:6px; margin:18px 0 6px; font-family:var(--font-num); font-variation-settings:"opsz" 96; color:var(--ink); transition-property:opacity; transition-duration:300ms; }
+.value .int { font-size:clamp(5rem,17vw,9.5rem); line-height:.9; font-weight:300; letter-spacing:-.045em; }
+.value .dec { font-size:clamp(2.6rem,8vw,4.6rem); line-height:.9; font-weight:300; letter-spacing:-.03em; color:var(--mute); }
+.value .unit { font-size:clamp(1.6rem,4vw,2.4rem); font-weight:400; margin-left:4px; color:var(--ink-2); letter-spacing:-.02em; }
+.is-stale .value { opacity:.62; }
+.change { font-size:1.05rem; color:var(--ink-2); min-height:1.7em; }
+.change b { font-weight:700; color:var(--ink); }
+.delta { display:inline-flex; align-items:center; gap:6px; font-weight:700; padding:2px 10px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); }
+.delta.up { background:#ffeede; border-color:#f6c9a0; color:#8a3b00; } .delta.down { background:#e3ebff; border-color:#b6c8ff; color:#0f37b4; } .delta.flat { color:var(--mute); }
+
+/* 기온 눈금자(thermal rail) */
+.rail { margin-top:26px; }
+.rail-track { position:relative; height:10px; border-radius:999px; background:linear-gradient(90deg,#5b8cff 0%,#66d1c1 42%,#f2c14e 74%,#f0793d 100%); }
+.rail-pin { position:absolute; left:0; top:-9px; width:0; height:28px; transform:translateX(var(--x,0px)); transition:transform 900ms var(--ease-out); will-change:transform; }
+.rail-pin::before { content:""; position:absolute; left:-2px; top:0; width:4px; height:28px; border-radius:3px; background:var(--ink); box-shadow:0 0 0 3px rgba(255,255,255,.9); }
+.rail-ticks { position:relative; height:22px; margin-top:12px; font-size:.78rem; color:var(--mute); }
+.rail-ticks span { position:absolute; top:0; transform:translateX(-50%); }
+.rail-ticks span:first-child { transform:none; } .rail-ticks span:last-child { transform:translateX(-100%); }
+.is-stale .rail-track { filter:saturate(.35); }
+
+/* 안내 배너(실패) */
+.alert { margin-top:18px; border-radius:var(--r-md); padding:14px 16px; background:var(--bad-bg); color:#5e1410; display:grid; gap:6px; animation:rise .4s var(--ease-out) both; }
+.alert strong { color:var(--bad); font-weight:700; }
+.alert .acts { margin-top:6px; display:flex; gap:8px; flex-wrap:wrap; }
+
+/* 출처 원장 */
+.ledger { padding:22px 24px; display:flex; flex-direction:column; }
+.ledger h2 { font-size:1.05rem; font-weight:700; letter-spacing:-.01em; }
+.ledger .sub { color:var(--mute); font-size:.9rem; margin:2px 0 12px; }
+.ledger dl { margin:0; display:grid; }
+.ledger .row { display:grid; grid-template-columns:7.5em minmax(0,1fr); gap:4px 14px; padding:12px 0; border-top:1px solid var(--line); }
+.ledger dt { color:var(--mute); font-size:.9rem; }
+.ledger dd { margin:0; font-weight:500; overflow-wrap:anywhere; }
+.ledger dd small { display:block; color:var(--mute); font-weight:400; font-size:.84rem; }
+.age { margin-top:auto; padding-top:14px; }
+.age-bar { display:flex; align-items:center; gap:10px; font-size:.9rem; color:var(--ink-2); }
+.age-bar i { flex:1; height:2px; background:var(--line-strong); position:relative; border-radius:2px; }
+.age-bar i::before,.age-bar i::after { content:""; position:absolute; top:-4px; width:10px; height:10px; border-radius:50%; background:var(--surface); border:2px solid var(--ink); }
+.age-bar i::before { left:0; } .age-bar i::after { right:0; background:var(--ink); }
+
+/* 대조 */
+.verify { margin-top:16px; padding:18px 22px; }
+.verify-top { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; }
+.verify-top h3 { font-size:1.05rem; font-weight:700; margin-right:auto; }
+.cmp { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:14px; }
+@media (max-width:640px){ .cmp { grid-template-columns:minmax(0,1fr); } }
+.cmp > div { background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-md); padding:12px 14px; }
+.cmp small { color:var(--mute); display:block; font-size:.82rem; }
+.cmp b { font:600 1.5rem/1.3 var(--font-num); letter-spacing:-.02em; }
+details { margin-top:14px; }
+summary { cursor:pointer; font-weight:600; color:var(--ink-2); min-height:44px; display:flex; align-items:center; border-radius:8px; }
+summary:hover { color:var(--ink); }
+.json3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+@media (max-width:900px){ .json3 { grid-template-columns:minmax(0,1fr); } }
+pre { margin:6px 0 0; background:#0f1b2d; color:#dbe5f6; border-radius:var(--r-md); padding:12px 14px; overflow:auto; font:400 .78rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; max-height:280px; }
+.json3 span { font-weight:600; font-size:.88rem; color:var(--ink-2); }
+
+/* 일별 기록 */
+.daily { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:16px; }
+@media (max-width:900px){ .daily { grid-template-columns:minmax(0,1fr); } }
+.chart { padding:22px; }
+.chart h3 { font-size:1.05rem; font-weight:700; }
+.chart .sub { color:var(--mute); font-size:.9rem; margin-bottom:10px; }
+.bars { display:flex; align-items:flex-end; gap:14px; height:190px; padding-top:10px; border-bottom:1px solid var(--line-strong); }
+.bar { flex:1; max-width:84px; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:6px; }
+.bar b { font:600 .95rem/1 var(--font-num); }
+.bar i { display:block; width:100%; border-radius:10px 10px 4px 4px; background:var(--line-strong); transform-origin:bottom; animation:grow .7s var(--ease-out) both; animation-delay:calc(var(--i,0)*70ms + 120ms); transition-property:opacity; transition-duration:160ms; }
+.bar.cur i { background:linear-gradient(180deg,#5b8cff,#66d1c1); }
+.bar-x { display:flex; gap:14px; margin-top:8px; font-size:.84rem; color:var(--mute); }
+.bar-x span { flex:1; max-width:84px; text-align:center; }
+.tbl-wrap { padding:8px 8px 14px; overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:.92rem; min-width:520px; }
+th { text-align:left; color:var(--mute); font-weight:500; font-size:.84rem; padding:12px 14px 8px; }
+td { padding:13px 14px; border-top:1px solid var(--line); vertical-align:top; }
+.note { color:var(--mute); font-size:.86rem; padding:10px 14px 0; }
+.empty { padding:26px; color:var(--ink-2); }
+.empty b { display:block; font-size:1.05rem; margin-bottom:4px; }
+
+/* 장애 재현 */
+.lab { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:16px; align-items:start; }
+@media (max-width:900px){ .lab { grid-template-columns:minmax(0,1fr); } }
+.banner { display:flex; gap:12px; align-items:flex-start; background:var(--warn-bg); color:#5a3600; border-radius:var(--r-md); padding:12px 16px; margin-bottom:16px; font-size:.92rem; }
+.banner svg { width:20px; height:20px; flex:none; margin-top:2px; }
+.steps { padding:8px 22px 22px; display:grid; gap:4px; }
+.step { padding:16px 0; border-top:1px solid var(--line); }
+.step:first-child { border-top:0; }
+.step h3 { font-size:1rem; font-weight:700; display:flex; align-items:center; gap:10px; }
+.step h3 .n { width:24px; height:24px; border-radius:50%; background:var(--ink); color:#fff; font:600 .8rem/24px var(--font-num); text-align:center; flex:none; }
+.step p { color:var(--mute); font-size:.9rem; margin:4px 0 10px 34px; }
+.btns { display:flex; flex-wrap:wrap; gap:8px; margin-left:34px; }
+@media (max-width:640px){ .btns,.step p { margin-left:0; } }
+.fails { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-left:34px; }
+@media (max-width:640px){ .fails { margin-left:0; } }
+.fail-btn { text-align:left; display:flex; flex-direction:column; gap:2px; padding:12px 14px; min-height:64px; background:var(--surface); border:1px solid var(--line-strong); border-radius:var(--r-md); cursor:pointer; font:inherit; color:var(--ink); transition-property:transform,border-color,background-color; transition-duration:160ms; transition-timing-function:var(--ease-out); }
+.fail-btn b { font-weight:700; font-size:.95rem; }
+.fail-btn small { color:var(--mute); font-size:.8rem; }
+.fail-btn:active { transform:scale(.97); }
+@media (hover:hover) and (pointer:fine){ .fail-btn:hover { transform:translateY(-2px); border-color:var(--ink); background:#fff; } .fail-btn:active { transform:scale(.97); } }
+.stage { padding:22px; min-height:380px; }
+.stage-top { display:flex; flex-wrap:wrap; gap:10px 12px; align-items:center; }
+.stage-top h3 { font-size:1.05rem; font-weight:700; margin-right:auto; }
+.stage .big { font:300 clamp(3.6rem,10vw,5.6rem)/1 var(--font-num); letter-spacing:-.04em; margin:12px 0 4px; transition-property:opacity; transition-duration:300ms; animation:rise .4s var(--ease-out) both; }
+.stage .big small { font-size:.4em; color:var(--ink-2); margin-left:6px; letter-spacing:0; font-weight:400; }
+.stage.is-stale .big { opacity:.6; }
+.tri { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:14px 0; }
+.tri > div { background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-md); padding:10px 12px; animation:rise .4s var(--ease-out) both; animation-delay:60ms; }
+.tri small { color:var(--mute); display:block; font-size:.8rem; }
+.tri b { font-weight:700; }
+.explain { border-radius:var(--r-md); padding:14px 16px; background:var(--bad-bg); color:#5e1410; display:grid; gap:4px; animation:rise .4s var(--ease-out) both; animation-delay:100ms; }
+.explain strong { color:var(--bad); }
+.explain .acts { margin-top:8px; }
+.ok-note { border-radius:var(--r-md); padding:14px 16px; background:var(--ok-bg); color:#0b3f2e; animation:rise .4s var(--ease-out) both; animation-delay:100ms; }
+.trail { color:var(--mute); font-size:.8rem; margin-top:12px; overflow-wrap:anywhere; }
+.mini { width:100%; border-collapse:collapse; font-size:.9rem; min-width:0; margin-top:6px; }
+.mini th, .mini td { padding:8px 10px; }
+.result-ok { color:var(--ok); font-weight:700; } .result-bad { color:var(--bad); font-weight:700; }
+
+/* 확인 방법 */
+.how ol { margin:0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+@media (max-width:900px){ .how ol { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:560px){ .how ol { grid-template-columns:minmax(0,1fr); } }
+.how li { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:16px; }
+.how li b { display:block; margin-bottom:4px; }
+.how li span { color:var(--ink-2); font-size:.94rem; }
+footer { max-width:1120px; margin:0 auto; padding:0 20px 48px; color:var(--mute); font-size:.88rem; display:flex; flex-wrap:wrap; gap:6px 18px; }
+
+/* 모션 */
+@keyframes rise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+@keyframes pop { from { opacity:0; transform:scale(.94); } to { opacity:1; transform:none; } }
+@keyframes grow { from { opacity:0; transform:scaleY(.2); } to { opacity:1; transform:none; } }
+@keyframes breathe { from { opacity:.45; } to { opacity:1; } }
+@keyframes ring { from { opacity:.55; transform:scale(1); } to { opacity:0; transform:scale(2.2); } }
+.enter { animation:rise .55s var(--ease-out) both; animation-delay:calc(var(--i,0)*70ms); }
+.sk { background:var(--line); border-radius:12px; animation:breathe 1s ease-in-out infinite alternate; }
+.pill.warn::after { content:""; position:absolute; left:10px; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:var(--warn); animation:ring 1.8s ease-out infinite; }
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+  .enter,.alert,.explain,.ok-note,.tri > div,.stage .big,.bar i,.pill { animation:fade .18s linear both !important; }
+  .pill.warn::after { display:none; }
+  .sk { animation:none; opacity:.7; }
+}
+@keyframes fade { from { opacity:0; } to { opacity:1; } }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1><span class="logo" aria-hidden="true"></span>오늘의 진짜 정보판</h1>
-    <span class="tag">서울 현재 기온 · Open-Meteo(API 키 없음) · 기준 시간대 Asia/Seoul · 로그인 없이 열람</span>
-  </header>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>오늘의 진짜 정보판 <small>서울 현재 기온</small></div>
+    <span id="top-status" class="pill idle" role="status">연결 중</span>
+    <button id="btn-live" class="btn accent" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>지금 조회</button>
+    <button id="btn-retry" class="btn secondary" type="button" hidden>다시 시도</button>
+  </div>
+</header>
 
+<main id="main">
   <section id="live" aria-labelledby="h-live">
-    <div class="row" style="margin:0 0 10px"><h2 id="h-live" style="margin:0;align-self:center">① 실제 조회 · 서버 경로 /api/live</h2>
-      <button id="btn-live">지금 조회</button><button id="btn-retry" class="ghost" hidden>다시 시도</button></div>
-    <div id="live-out" aria-live="polite">불러오는 중…</div>
+    <h1 id="h-live" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">오늘의 진짜 정보판: 서울 현재 기온 실시간 조회</h1>
+    <div id="live-out" aria-live="polite" aria-busy="true"><div class="hero"><div class="card reading"><div class="sk" style="height:200px"></div></div><div class="card ledger"><div class="sk" style="height:200px"></div></div></div></div>
   </section>
 
-  <section id="daily" aria-labelledby="h-daily" style="margin-top:18px">
-    <h2 id="h-daily">② 일별 기록 · 저장된 실제 조회</h2>
-    <div id="daily-out">불러오는 중…</div>
+  <section id="daily" class="block" aria-labelledby="h-daily">
+    <div class="block-head"><h2 id="h-daily">일별 기록</h2><p>매일 자동 조회한 실제 값입니다. 기준 시간대(Asia/Seoul)의 같은 날짜에는 한 건만 남기고, 날짜가 바뀌면 새 기록이 생깁니다.</p></div>
+    <div id="daily-out"></div>
   </section>
 
-  <section id="replay" aria-labelledby="h-replay" style="margin-top:18px">
-    <h2 id="h-replay">③ 실패 5유형 재현 · 합성 테스트 데이터만 사용</h2>
-    <p class="note">여기의 값(100·105·120 pt, 2026-08-24/25 등)은 모두 <b>합성 fixture</b>이며 위 ①②의 실제 기록과 분리되어 있고 실제 기록을 대체하지 않습니다.</p>
-    <div class="row" id="rp-buttons" style="margin-top:0"></div>
-    <div id="rp-out" style="margin-top:12px"></div>
-    <div class="row"><button id="btn-verify" class="ghost">전체 시나리오 자동 검증</button></div>
-    <div id="verify-out" style="margin-top:10px"></div>
-  </section>
-
-  <section aria-labelledby="h-how" style="margin-top:18px">
-    <div class="card">
-      <h2 id="h-how">짧은 확인 방법</h2>
-      <ol>
-        <li>어디로: 이 페이지(/) — 로그인 없이 열립니다.</li>
-        <li>3단계: ① [지금 조회] 클릭 → ② ③번 섹션에서 [실패 재현] 버튼 중 하나 클릭 → ③ [다시 시도] 클릭.</li>
-        <li>통과 시: ①에 값·단위·출처·출처 시각·조회 시각·시간대가 보이고, ③에서 실패 뒤 마지막 정상값 105 pt와 “오래된 값(stale)” 표시, 복구 뒤 fresh / none이 보입니다.</li>
-        <li>안 될 때: 오류 유형(응답 지연/소스 거부/호출 제한/오프라인/응답 형식 변경), 설명, 다음 조치와 마지막 정상값(stale)이 보입니다.</li>
-      </ol>
+  <section id="replay" class="block" aria-labelledby="h-replay">
+    <div class="block-head"><h2 id="h-replay">장애가 나면 어떻게 보이나요</h2><p>외부 데이터가 실패하는 다섯 가지 경우를 합성 데이터로 재현합니다. 어떤 실패에서도 마지막 정상값은 지워지지 않습니다.</p></div>
+    <div class="banner" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><span>여기의 값(100·105·120 pt, 2026-08-24·25)은 모두 <b>합성 테스트 데이터</b>입니다. 위의 실제 기록과 분리되어 있고, 실제 기록을 대체하지 않습니다.</span></div>
+    <div class="lab">
+      <div class="card steps" id="rp-buttons"></div>
+      <div id="rp-out"></div>
     </div>
+    <div style="margin-top:14px"><button id="btn-verify" class="btn quiet" type="button">전체 시나리오 자동 검증</button></div>
+    <div id="verify-out" style="margin-top:12px"></div>
+  </section>
+
+  <section class="block how" aria-labelledby="h-how">
+    <div class="block-head"><h2 id="h-how">짧은 확인 방법</h2></div>
+    <ol>
+      <li><b>어디로 가나요</b><span>이 페이지(/)를 열면 됩니다. 로그인이 필요 없습니다.</span></li>
+      <li><b>3단계 이내로 무엇을 하나요</b><span>① 위쪽 [지금 조회]를 누릅니다. ② “장애가 나면” 구역에서 [응답 지연] 같은 실패 버튼을 누릅니다. ③ [다시 시도]를 누릅니다.</span></li>
+      <li><b>무엇이 보이면 통과인가요</b><span>값·단위·출처·출처 시각·조회 시각·시간대가 보입니다. 실패 뒤에는 마지막 정상값 105 pt와 “오래된 값”, 복구 뒤에는 fresh / none이 보입니다.</span></li>
+      <li><b>안 될 때는 무엇이 보이나요</b><span>오류 유형, 무슨 일인지, 다음 조치, 그리고 “오래된 값” 표시가 붙은 마지막 정상값이 보입니다.</span></li>
+    </ol>
   </section>
 </main>
+<footer><span>데이터: Open-Meteo, 서울(37.5665, 126.9780)</span><span>기준 시간대: Asia/Seoul</span><a href="https://github.com/kimmj1234/aleph-t04-seoul-board" rel="noopener">소스 코드</a></footer>
 
 <script type="module">
 import { emptyState, runFixture, compare, ERROR_INFO } from './core.mjs';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const kst = (iso) => iso ? new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(iso)) + ' KST (UTC+9)' : '출처가 시각을 제공하지 않음';
+const kstFull = (iso) => iso ? new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year:'numeric', month:'long', day:'numeric', hour:'numeric', minute:'2-digit', second:'2-digit' }).format(new Date(iso)) : '출처가 시각을 제공하지 않음';
+const kstShort = (iso) => iso ? new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month:'numeric', day:'numeric', hour:'numeric', minute:'2-digit' }).format(new Date(iso)) : '—';
 const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
+const RAIL = { min: -15, max: 35, ticks: [-10, 0, 10, 20, 30] };
+const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let saved = emptyState();
 try { saved = await (await fetch('./data/state.json', { cache: 'no-store' })).json(); } catch { /* 첫 배포 직후 등 */ }
 
-// 기온에 따라 히어로 그라데이션 변경 (BASIC weather widget 핀: 상태별 색 카드)
-function heroGradient(v, unit) {
-  const c = unit === '°C' ? v : (v - 32) / 1.8;
-  if (c <= 5) return 'linear-gradient(135deg,#9fc3ff 0%,#5b8cff 100%)';
-  if (c <= 15) return 'linear-gradient(135deg,#d6ecff 0%,#7fb6ff 100%)';
-  if (c <= 25) return 'linear-gradient(135deg,#d4f5e6 0%,#7fd6b0 100%)';
-  return 'linear-gradient(135deg,#ffe3b8 0%,#ff9d6b 100%)';
-}
-function bigNum(v, unit) {
+/* ---------- 공통 조각 ---------- */
+function numberHtml(v, unit) {
   const [i, d] = String(v).split('.');
-  return `<div class="num">${esc(i)}${d ? `<span class="dec">.${esc(d)}</span>` : ''}<span class="unit">${esc(unit)}</span></div>`;
+  return `<div class="value" aria-label="${esc(v)} ${esc(unit)}"><span class="int" aria-hidden="true">${esc(i)}</span>${d ? `<span class="dec" aria-hidden="true">.${esc(d)}</span>` : ''}<span class="unit" aria-hidden="true">${esc(unit)}</span></div>`;
 }
-function deltaTile(r) {
-  const rows = saved.daily_readings || [];
-  const c = compare(rows, r);
-  let body;
+function railHtml(v, unit) {
+  const c = unit === '°C' ? v : (v - 32) / 1.8;
+  const pct = Math.min(1, Math.max(0, (c - RAIL.min) / (RAIL.max - RAIL.min)));
+  const ticks = RAIL.ticks.map((t) => `<span style="left:${((t - RAIL.min) / (RAIL.max - RAIL.min)) * 100}%">${t}°</span>`).join('');
+  return `<div class="rail" role="img" aria-label="기온 눈금자: ${esc(v)}${esc(unit)}, 범위 ${RAIL.min}도에서 ${RAIL.max}도"><div class="rail-track"><div class="rail-pin" data-pct="${pct}"></div></div><div class="rail-ticks" aria-hidden="true">${ticks}</div></div>`;
+}
+function placePins(root) {
+  root.querySelectorAll('.rail-pin').forEach((pin) => {
+    const track = pin.parentElement, pct = Number(pin.dataset.pct);
+    const set = () => pin.style.setProperty('--x', `${track.clientWidth * pct}px`);
+    if (prefersReduced) pin.style.transition = 'none';
+    requestAnimationFrame(set);
+    new ResizeObserver(() => { pin.style.transition = 'none'; set(); requestAnimationFrame(() => { pin.style.transition = ''; }); }).observe(track);
+  });
+}
+function changeLine(r) {
+  const c = compare(saved.daily_readings || [], r);
   if (c.state === 'comparable') {
-    const cls = c.signed > 0 ? '' : c.signed < 0 ? 'down' : 'flat';
-    const arrow = c.signed > 0 ? '↑' : c.signed < 0 ? '↓' : '→';
-    body = `<div class="big ${c.signed > 0 ? 'up' : c.signed < 0 ? 'down' : ''}">${esc(sgn(c.signed))}<span style="font-size:.4em"> ${esc(c.unit)}</span></div><span class="dchip ${cls}">${arrow} ${esc(c.previous_date)} 대비</span>`;
-  } else if (c.state === 'unit_mismatch') {
-    body = `<div class="big mute">—</div><span class="dchip flat">단위가 달라 계산하지 않음</span>`;
-  } else {
-    body = `<div class="big mute">—</div><span class="dchip flat">비교할 이전 날짜 기록 없음</span><p class="s mute" style="font-size:.78rem">다음 KST 날짜의 기록이 생기면 계산됩니다.</p>`;
+    const cls = c.signed > 0 ? 'up' : c.signed < 0 ? 'down' : 'flat';
+    const word = c.signed > 0 ? '높아요' : c.signed < 0 ? '낮아요' : '같아요';
+    return `<span class="delta ${cls}">${esc(sgn(c.signed))} ${esc(c.unit)}</span> <span>전일(${esc(c.previous_date)})보다 ${word}</span>`;
   }
-  return `<div class="card delta span4"><p class="eyebrow">전일 대비</p>${body}</div>`;
+  if (c.state === 'unit_mismatch') return '<span>단위가 달라 전일과 비교하지 않았어요.</span>';
+  return '<span>전일 기록이 아직 없어요. 다음 날짜의 자동 기록이 쌓이면 전일 대비를 계산합니다.</span>';
 }
-function tiles(r) {
-  const t = (k, v, s = '') => `<div class="tile span3"><span class="k">${k}</span><span class="v">${v}</span><span class="s">${s}</span></div>`;
-  return t('출처', esc(r.source_name), `<a href="${esc(r.source_url)}" rel="noopener">원본 API 열기</a>`) +
-    t('출처 시각', esc(kst(r.source_time)), '데이터 소스가 보고한 관측 시각') +
-    t('조회 시각', esc(kst(r.fetched_at)), '이 앱이 소스를 호출한 시각') +
-    t('기준 시간대', esc(r.record_timezone), `기록 날짜 ${esc(r.record_date)}`);
+function ledgerHtml(r) {
+  const ageMin = r.source_time ? Math.max(0, Math.round((new Date(r.fetched_at) - new Date(r.source_time)) / 60000)) : null;
+  return `<div class="card ledger enter" style="--i:2"><h2>이 값은 어디서 왔나요</h2><p class="sub">값 하나에 딸린 출처와 시각입니다.</p>
+    <dl>
+      <div class="row"><dt>출처</dt><dd>${esc(r.source_name)}<small><a href="${esc(r.source_url)}" rel="noopener">원본 API 열기</a></small></dd></div>
+      <div class="row"><dt>출처 시각</dt><dd>${esc(kstFull(r.source_time))}<small>데이터 소스가 보고한 관측 시각(한국 표준시)</small></dd></div>
+      <div class="row"><dt>조회 시각</dt><dd>${esc(kstFull(r.fetched_at))}<small>이 앱이 소스를 호출한 시각(한국 표준시)</small></dd></div>
+      <div class="row"><dt>기준 시간대</dt><dd>${esc(r.record_timezone)}<small>기록 날짜 ${esc(r.record_date)}</small></dd></div>
+    </dl>
+    ${ageMin !== null ? `<div class="age"><div class="age-bar"><span>관측 ${esc(kstShort(r.source_time))}</span><i></i><span>조회 ${esc(kstShort(r.fetched_at))}</span></div><p style="margin-top:6px;color:var(--mute);font-size:.88rem">조회한 값은 관측 후 ${ageMin}분이 지난 값입니다.</p></div>` : ''}</div>`;
 }
-function heroCard(r, st, extra) {
-  const stale = st.freshness === 'stale';
-  const chip = stale ? '<span class="chip" style="background:rgba(12,27,51,.82);color:#ffc15e">stale · 오래된 값</span>' : '<span class="chip">fresh · 최신</span>';
-  return `<div class="card hero span8" style="background:${heroGradient(r.normalized_value, r.unit)}">
-    <div><p class="eyebrow">서울 · 현재 기온 (${esc(r.signal_id)})</p>${chip}</div>
-    ${bigNum(r.normalized_value, r.unit)}
-    <div class="eyebrow" style="margin:0">${esc(extra || '')}</div></div>`;
+function readingCard(r, stale, extraTop) {
+  return `<div class="card reading enter ${stale ? 'is-stale' : ''}" style="--i:1">
+    <div class="reading-top"><h2>서울 현재 기온</h2>${stale ? '<span class="pill warn">오래된 값(stale)</span>' : '<span class="pill ok">최신(fresh)</span>'}</div>
+    ${numberHtml(r.normalized_value, r.unit)}
+    <p class="change">${changeLine(r)}</p>
+    ${railHtml(r.normalized_value, r.unit)}
+    ${extraTop || ''}</div>`;
 }
-function errorCard(code, retryAfter) {
-  const i = ERROR_INFO[code];
-  return `<div class="card span12"><span class="pill p-err">실패 · ${esc(i.label)}</span> <code>error_code=${esc(code)}</code>
-    <p style="margin:10px 0 4px"><b>무슨 일</b> · ${esc(i.what)}${retryAfter ? ` (Retry-After ${esc(retryAfter)}초)` : ''}</p>
-    <p style="margin:0"><b>다음 조치</b> · ${esc(i.next)}</p></div>`;
-}
+function setTop(kind, text) { const el = $('top-status'); el.className = `pill ${kind}`; el.textContent = text; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+
+/* ---------- ① 실제 조회 ---------- */
 async function liveFetch() {
   const out = $('live-out');
-  out.textContent = '조회 중…';
+  out.setAttribute('aria-busy', 'true');
+  setTop('idle', '조회 중');
   let r;
   try { r = await (await fetch('/api/live', { cache: 'no-store' })).json(); }
   catch { r = { ok: false, error_code: 'offline' }; }
+  out.setAttribute('aria-busy', 'false');
   $('btn-retry').hidden = r.ok;
   if (!r.ok) {
-    const g = saved.current_reading;
-    out.innerHTML = `<div class="grid">${errorCard(r.error_code, r.retry_after_seconds)}
-      ${g ? heroCard(g, { freshness: 'stale' }, '마지막 정상값(유지됨) · ' + kst(g.fetched_at)) + deltaTile(g) + tiles(g) : '<div class="card span12">저장된 마지막 정상값이 아직 없습니다.</div>'}</div>`;
+    const i = ERROR_INFO[r.error_code], g = saved.current_reading;
+    setTop('warn', `${i.label}: 마지막 정상값을 보여 줍니다`);
+    const alert = `<div class="alert" role="alert"><strong>조회 실패: ${esc(i.label)}</strong> <span><code>error_code=${esc(r.error_code)}</code></span><span>${esc(i.what)}${r.retry_after_seconds ? ` (Retry-After ${esc(r.retry_after_seconds)}초)` : ''}</span><span><b>다음 조치</b> ${esc(i.next)}</span></div>`;
+    out.innerHTML = g ? `<div class="hero">${readingCard(g, true, alert)}${ledgerHtml(g)}</div>` : `<div class="card reading enter">${alert}<p style="margin-top:14px">저장된 마지막 정상값이 아직 없습니다.</p></div>`;
+    placePins(out);
     return;
   }
   const x = r.reading;
   const same = r.raw.current.temperature_2m === x.normalized_value;
-  out.innerHTML = `<div class="grid">
-    ${heroCard(x, { freshness: 'fresh' }, '이번 조회 결과 · 이 버튼 조회는 저장하지 않고, 일별 기록은 매일 자동 기록됩니다.')}
-    ${deltaTile(x)}
-    ${tiles(x)}
-    <div class="card span12"><h2>원본 응답 · 정규화(저장 형식) · 화면 표시 대조</h2>
-      <div class="grid" style="margin:0">
-        <div class="span4"><span class="eyebrow">원본 응답</span><pre>${esc(JSON.stringify(r.raw, null, 2))}</pre></div>
-        <div class="span4"><span class="eyebrow">정규화 값(저장 형식)</span><pre>${esc(JSON.stringify(x, null, 2))}</pre></div>
-        <div class="span4"><span class="eyebrow">화면 표시값</span><pre>${esc(`${x.normalized_value} ${x.unit}\n출처 ${x.source_name}\n출처 시각 ${kst(x.source_time)}\n조회 시각 ${kst(x.fetched_at)}\n시간대 ${x.record_timezone}`)}</pre></div>
-      </div>
-      <p style="margin:10px 0 0">원본 temperature_2m = ${esc(r.raw.current.temperature_2m)} · 정규화 = ${esc(x.normalized_value)} · 화면 = ${esc(x.normalized_value)} → <b class="${same ? 'pass' : 'fail'}">${same ? '일치' : '불일치'}</b></p></div></div>`;
+  setTop('ok', '소스 정상');
+  out.innerHTML = `<div class="hero">${readingCard(x, false)}${ledgerHtml(x)}</div>
+    <div class="card verify enter" style="--i:3"><div class="verify-top"><h3>원본·저장·화면 값 대조</h3><span class="pill ${same ? 'ok' : 'bad'}">${same ? '세 값이 일치합니다' : '값이 다릅니다'}</span></div>
+      <div class="cmp"><div><small>원본 응답(current.temperature_2m)</small><b>${esc(r.raw.current.temperature_2m)} ${esc(r.raw.current_units.temperature_2m)}</b></div><div><small>저장 형식(normalized_value)</small><b>${esc(x.normalized_value)} ${esc(x.unit)}</b></div><div><small>화면에 표시한 값</small><b>${esc(x.normalized_value)} ${esc(x.unit)}</b></div></div>
+      <details><summary>원본 응답과 저장 형식 전체 보기</summary><div class="json3"><div><span>원본 응답</span><pre>${esc(JSON.stringify(r.raw, null, 2))}</pre></div><div><span>정규화 값(저장 형식)</span><pre>${esc(JSON.stringify(x, null, 2))}</pre></div><div><span>화면 표시값</span><pre>${esc(`${x.normalized_value} ${x.unit}\n출처 ${x.source_name}\n출처 시각 ${kstFull(x.source_time)}\n조회 시각 ${kstFull(x.fetched_at)}\n시간대 ${x.record_timezone}`)}</pre></div></div></details>
+      <p style="margin-top:10px;color:var(--mute);font-size:.88rem">이 버튼 조회는 저장하지 않습니다. 일별 기록은 매일 자동으로 남습니다.</p></div>`;
+  placePins(out);
 }
 $('btn-live').onclick = liveFetch;
 $('btn-retry').onclick = liveFetch;
 liveFetch();
 
-/* ② 일별 기록: Tasker 막대 차트(최신 막대 강조) + Planex 상태 pill 표 */
+/* ---------- ② 일별 기록 ---------- */
 function renderDaily() {
   const rows = saved.daily_readings || [];
-  if (!rows.length) { $('daily-out').innerHTML = '<div class="card">아직 저장된 일별 기록이 없습니다. 다음 자동 기록 뒤 표시됩니다.</div>'; return; }
+  if (!rows.length) { $('daily-out').innerHTML = '<div class="card empty"><b>아직 저장된 기록이 없어요</b>다음 자동 조회(매일 오전 1시 10분, 오후 1시 10분 KST) 뒤에 표시됩니다.</div>'; return; }
   const st = saved.status;
   const vals = rows.map((r) => r.normalized_value);
   const lo = Math.min(0, ...vals), hi = Math.max(...vals, lo + 1);
-  const bars = rows.map((r, i) => `<div class="bar ${i === rows.length - 1 ? 'cur' : ''}"><b>${esc(r.normalized_value)}${esc(r.unit)}</b><i style="height:${Math.max(8, ((r.normalized_value - lo) / (hi - lo)) * 100)}px"></i><span>${esc(r.record_date.slice(5))}</span></div>`).join('');
-  let h = `<div class="grid"><div class="card span4"><p class="eyebrow">저장 상태</p>
-      <span class="pill ${st.freshness === 'fresh' ? 'p-fresh' : 'p-stale'}">${esc(st.freshness)} / ${esc(st.error_code)}</span>
-      <p style="margin:12px 0 0"><b>${rows.length}</b>건 보존 · 같은 KST 날짜는 한 행만 유지</p>
-      <div class="bars">${bars}</div></div>
-    <div class="card span8"><table><thead><tr><th>날짜(KST)</th><th>값</th><th>출처 시각</th><th>조회 시각</th><th>전일 대비</th></tr></thead><tbody>`;
+  const bars = rows.map((r, i) => `<div class="bar ${i === rows.length - 1 ? 'cur' : ''}" style="--i:${i}"><b>${esc(r.normalized_value)}${esc(r.unit)}</b><i style="height:${Math.max(10, ((r.normalized_value - lo) / (hi - lo)) * 130)}px"></i></div>`).join('');
+  const xs = rows.map((r) => `<span>${esc(r.record_date.slice(5))}</span>`).join('');
+  let t = '<thead><tr><th>날짜(KST)</th><th>값</th><th>출처 시각</th><th>조회 시각</th><th>전일 대비</th></tr></thead><tbody>';
   rows.forEach((r, i) => {
-    let d = '<span class="mute">비교할 이전 날짜 없음</span>';
-    if (i > 0) {
-      const p = rows[i - 1];
-      d = p.unit !== r.unit ? '단위가 달라 계산하지 않음' : (() => { const s = Math.round((r.normalized_value - p.normalized_value) * 1e6) / 1e6; return `<span class="dchip ${s > 0 ? '' : s < 0 ? 'down' : 'flat'}">${esc(sgn(s))} ${esc(r.unit)}</span> <span class="mute">(${esc(r.normalized_value)} − ${esc(p.normalized_value)})</span>`; })();
-    }
-    h += `<tr><td>${esc(r.record_date)}</td><td>${esc(r.normalized_value)} ${esc(r.unit)}</td><td>${esc(kst(r.reading.source_time))}</td><td>${esc(kst(r.last_fetched_at))}</td><td>${d}</td></tr>`;
+    let d = '<span style="color:var(--mute)">비교할 이전 날짜 없음</span>';
+    if (i > 0) { const p = rows[i - 1]; d = p.unit !== r.unit ? '단위가 달라 계산하지 않음' : (() => { const s = Math.round((r.normalized_value - p.normalized_value) * 1e6) / 1e6; return `<span class="delta ${s > 0 ? 'up' : s < 0 ? 'down' : 'flat'}">${esc(sgn(s))} ${esc(r.unit)}</span> <span style="color:var(--mute)">${esc(r.normalized_value)} − ${esc(p.normalized_value)}</span>`; })(); }
+    t += `<tr><td>${esc(r.record_date)}</td><td><b>${esc(r.normalized_value)} ${esc(r.unit)}</b></td><td>${esc(kstShort(r.reading.source_time))}</td><td>${esc(kstShort(r.last_fetched_at))}</td><td>${d}</td></tr>`;
   });
-  $('daily-out').innerHTML = h + '</tbody></table><p class="mute" style="font-size:.8rem;margin:8px 0 0">전일 대비 = 해당 날짜 저장값 − 직전 날짜 저장값. 화면은 저장된 두 값에서 직접 계산합니다.</p></div></div>';
+  $('daily-out').innerHTML = `<div class="daily"><div class="card chart enter"><h3>${rows.length}건 보존</h3><p class="sub">저장 상태 <span class="pill ${st.freshness === 'fresh' ? 'ok' : 'warn'}">${esc(st.freshness)} / ${esc(st.error_code)}</span></p><div class="bars" role="img" aria-label="일별 기록 막대 그래프">${bars}</div><div class="bar-x">${xs}</div></div>
+    <div class="card tbl-wrap enter" style="--i:1"><table>${t}</tbody></table><p class="note">전일 대비 = 해당 날짜 저장값 − 직전 날짜 저장값. 화면은 저장된 두 값에서 직접 계산합니다.</p></div></div>`;
 }
 renderDaily();
 
-/* ③ 합성 재생: iDraft 요약 카드(작은 숫자 타일) + Planex 상태 pill */
+/* ---------- ③ 합성 재생 ---------- */
 const NAMES = ['normal-d1-a', 'normal-d1-b', 'normal-d2', 'timeout', 'auth-401', 'rate-429', 'offline', 'schema-break', 'recover-d2'];
 const fixtures = {};
 for (const n of NAMES) fixtures[n] = await (await fetch(`./fixtures/${n}.json`)).json();
-const LABEL = { 'normal-d1-a': '정상 1일차 A', 'normal-d1-b': '정상 1일차 B(같은 날 재조회)', 'normal-d2': '정상 2일차', 'timeout': '실패 재현: 응답 지연', 'auth-401': '실패 재현: 401 거부', 'rate-429': '실패 재현: 호출 제한', 'offline': '실패 재현: 오프라인', 'schema-break': '실패 재현: 형식 변경', 'recover-d2': '다시 시도 (T04-RECOVER-D2 재생)' };
+const FAILS = [['timeout', '응답 지연', '제한 시간 초과'], ['auth-401', '소스 거부', '401·403 응답'], ['rate-429', '호출 제한', '429 응답'], ['offline', '오프라인', '네트워크 끊김'], ['schema-break', '형식 변경', '필드 타입이 바뀜']];
 let rp = emptyState();
 let rpLog = [];
-$('rp-buttons').innerHTML = '<button class="ghost" data-a="reset">초기화(reset)</button>' + NAMES.map((n) => `<button class="${n.startsWith('normal') || n === 'recover-d2' ? 'ghost' : ''}" data-a="${n}">${esc(LABEL[n])}</button>`).join('');
+$('rp-buttons').innerHTML = `
+  <div class="step"><h3><span class="n">1</span>정상 값 만들기</h3><p>먼저 합성 정상 조회를 순서대로 눌러 마지막 정상값을 만듭니다.</p>
+    <div class="btns"><button class="btn quiet" type="button" data-a="reset">초기화</button><button class="btn secondary" type="button" data-a="normal-d1-a">1일차 A</button><button class="btn secondary" type="button" data-a="normal-d1-b">1일차 B(같은 날 재조회)</button><button class="btn secondary" type="button" data-a="normal-d2">2일차</button></div></div>
+  <div class="step"><h3><span class="n">2</span>실패 만들기</h3><p>실패 유형을 하나 고르면 오른쪽에 상태, 설명, 다음 조치가 나타납니다.</p>
+    <div class="fails">${FAILS.map(([k, l, s]) => `<button class="fail-btn" type="button" data-a="${k}"><b>${esc(l)}</b><small>${esc(s)}</small></button>`).join('')}</div></div>
+  <div class="step"><h3><span class="n">3</span>다시 시도</h3><p>복구용 합성 응답(T04-RECOVER-D2)을 재생합니다.</p>
+    <div class="btns"><button class="btn accent" type="button" data-a="recover-d2">다시 시도</button></div></div>`;
 function renderRp() {
   const s = rp;
-  if (!s.status) { $('rp-out').innerHTML = '<div class="card">합성 상태가 비어 있습니다. 위 버튼을 왼쪽부터 눌러 보세요.</div>'; return; }
+  if (!s.status) { $('rp-out').innerHTML = '<div class="card stage empty" style="min-height:0"><b>아직 합성 상태가 없어요</b>왼쪽 1단계의 [1일차 A]부터 눌러 보세요.</div>'; return; }
   const code = s.status.error_code, stale = s.status.freshness === 'stale';
-  let h = `<div class="grid"><div class="card span6" style="background:#0f1217"><p class="eyebrow">합성 마지막 정상값</p>
-      <div class="num" style="font-size:3.4rem">${esc(s.current_reading.normalized_value)}<span class="unit">${esc(s.current_reading.unit)}</span></div>
-      ${stale ? '<span class="pill p-stale">오래된 값(stale)</span>' : '<span class="pill p-fresh">fresh</span>'}
-      <div class="summary"><div class="tile"><span class="k">freshness</span><span class="v">${esc(s.status.freshness)}</span></div><div class="tile"><span class="k">error_code</span><span class="v">${esc(code)}</span></div><div class="tile"><span class="k">일별 행</span><span class="v">${s.daily_readings.length}건</span></div></div></div>`;
+  let h = `<div class="card stage ${stale ? 'is-stale' : ''}"><div class="stage-top"><h3>합성 마지막 정상값</h3>${stale ? '<span class="pill warn">오래된 값(stale)</span>' : '<span class="pill ok">최신(fresh)</span>'}</div>
+    <div class="big">${esc(s.current_reading.normalized_value)}<small>${esc(s.current_reading.unit)}</small></div>
+    <div class="tri"><div><small>freshness</small><b>${esc(s.status.freshness)}</b></div><div><small>error_code</small><b>${esc(code)}</b></div><div><small>일별 행</small><b>${s.daily_readings.length}건</b></div></div>`;
   if (code !== 'none') {
     const i = ERROR_INFO[code];
-    h += `<div class="card span6"><span class="pill p-err">${esc(i.label)}</span><p style="margin:10px 0 4px"><b>무슨 일</b> · ${esc(i.what)}${s.last_run.retry_after_seconds ? ` (Retry-After ${s.last_run.retry_after_seconds}초)` : ''}</p><p style="margin:0"><b>다음 조치</b> · ${esc(i.next)}</p><div class="row"><button data-a="recover-d2">다시 시도</button></div></div>`;
+    h += `<div class="explain" role="status"><strong>${esc(i.label)}</strong><span>${esc(i.what)}${s.last_run.retry_after_seconds ? ` (Retry-After ${s.last_run.retry_after_seconds}초)` : ''}</span><span><b>다음 조치</b> ${esc(i.next)}</span><div class="acts"><button class="btn accent" type="button" data-a="recover-d2">다시 시도</button></div></div>`;
   } else {
-    h += `<div class="card span6"><span class="pill p-fresh">정상</span><p style="margin:10px 0 0" class="mute">실패 버튼을 눌러 상태·설명·다음 조치를 확인하세요.</p></div>`;
+    h += '<div class="ok-note" role="status">정상입니다. 2단계에서 실패 유형을 골라 보세요.</div>';
   }
-  h += `<div class="card span12"><table><thead><tr><th>날짜(합성)</th><th>값</th><th>단위</th></tr></thead><tbody>${s.daily_readings.map((r) => `<tr><td>${esc(r.record_date)}</td><td>${esc(r.normalized_value)}</td><td>${esc(r.unit)}</td></tr>`).join('')}</tbody></table>`;
-  if (s.last_comparison.state === 'comparable') h += `<p style="margin:8px 0 0">전일 대비(합성): <span class="dchip">${esc(sgn(s.last_comparison.signed))} ${esc(s.last_comparison.unit)}</span></p>`;
-  h += `<p class="mute" style="font-size:.8rem;margin:8px 0 0">재생 순서: ${esc(rpLog.join(' → '))}</p></div></div>`;
+  h += `<table class="mini"><thead><tr><th>날짜(합성)</th><th>값</th></tr></thead><tbody>${s.daily_readings.map((r) => `<tr><td>${esc(r.record_date)}</td><td>${esc(r.normalized_value)} ${esc(r.unit)}</td></tr>`).join('')}</tbody></table>`;
+  if (s.last_comparison.state === 'comparable') h += `<p style="margin-top:8px">전일 대비(합성): <span class="delta up">${esc(sgn(s.last_comparison.signed))} ${esc(s.last_comparison.unit)}</span></p>`;
+  h += `<p class="trail">재생 순서: ${esc(rpLog.join(' → '))}</p></div>`;
   $('rp-out').innerHTML = h;
 }
 function act(a) {
@@ -256,7 +432,7 @@ function act(a) {
 document.addEventListener('click', (e) => { const b = e.target.closest('#replay [data-a]'); if (b) act(b.dataset.a); });
 renderRp();
 
-/* 자동 검증: README의 재생 순서를 모두 돌려 fixture의 expected와 대조 */
+/* 자동 검증: 재생 순서를 모두 돌려 fixture의 expected와 대조 */
 $('btn-verify').onclick = () => {
   const seqs = [
     ['정상·일별 저장', ['normal-d1-a', 'normal-d1-b', 'normal-d2']],
@@ -273,9 +449,9 @@ $('btn-verify').onclick = () => {
       const bad = Object.keys(got).filter((k) => got[k] !== ex[k]);
       if (bad.length) { ok = false; detail += ` ${fixtures[n].fixture_id}:${bad.join(',')}`; }
     }
-    rows += `<tr><td>${esc(title)}</td><td>${esc(steps.map((n) => fixtures[n].fixture_id).join(' → '))}</td><td class="${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL' + esc(detail)}</td></tr>`;
+    rows += `<tr><td>${esc(title)}</td><td>${esc(steps.map((n) => fixtures[n].fixture_id).join(' → '))}</td><td class="${ok ? 'result-ok' : 'result-bad'}">${ok ? 'PASS' : 'FAIL' + esc(detail)}</td></tr>`;
   }
-  $('verify-out').innerHTML = `<div class="card"><table><thead><tr><th>시나리오</th><th>순서</th><th>결과</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  $('verify-out').innerHTML = `<div class="card tbl-wrap enter"><table><thead><tr><th>시나리오</th><th>순서</th><th>결과</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 };
 </script>
 </body>
