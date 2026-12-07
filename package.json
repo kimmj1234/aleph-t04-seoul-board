@@ -5,7 +5,7 @@
   "type": "module",
   "description": "과제 4: 서울 현재 기온(Open-Meteo)을 하루 1건 기록하고 전일 대비를 보여 주는 정보판",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test",
     "record": "node scripts/record.js"
   }
 }
