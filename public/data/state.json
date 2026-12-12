@@ -238,25 +238,25 @@
       "record_id": "seoul-temperature-2m-2026-12-12",
       "signal_id": "seoul-temperature-2m",
       "record_date": "2026-12-12",
-      "normalized_value": -1.1,
+      "normalized_value": 4.7,
       "unit": "°C",
       "first_fetched_at": "2026-12-11T20:45:52.477Z",
-      "last_fetched_at": "2026-12-11T20:45:52.477Z",
+      "last_fetched_at": "2026-12-12T08:11:55.432Z",
       "reading": {
         "signal_id": "seoul-temperature-2m",
-        "normalized_value": -1.1,
+        "normalized_value": 4.7,
         "unit": "°C",
         "source_name": "Open-Meteo (서울 37.5665,126.9780 현재 기온)",
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780&current=temperature_2m&timezone=Asia%2FSeoul",
-        "source_time": "2026-12-11T20:45:00.000Z",
-        "fetched_at": "2026-12-11T20:45:52.477Z",
+        "source_time": "2026-12-12T08:00:00.000Z",
+        "fetched_at": "2026-12-12T08:11:55.432Z",
         "record_timezone": "Asia/Seoul",
         "record_date": "2026-12-12"
       },
       "raw": {
         "latitude": 37.55,
         "longitude": 127,
-        "generationtime_ms": 0.030875205993652344,
+        "generationtime_ms": 0.020503997802734375,
         "utc_offset_seconds": 32400,
         "timezone": "Asia/Seoul",
         "timezone_abbreviation": "GMT+9",
@@ -267,21 +267,21 @@
           "temperature_2m": "°C"
         },
         "current": {
-          "time": "2026-12-12T05:45",
+          "time": "2026-12-12T17:00",
           "interval": 900,
-          "temperature_2m": -1.1
+          "temperature_2m": 4.7
         }
       }
     }
   ],
   "current_reading": {
     "signal_id": "seoul-temperature-2m",
-    "normalized_value": -1.1,
+    "normalized_value": 4.7,
     "unit": "°C",
     "source_name": "Open-Meteo (서울 37.5665,126.9780 현재 기온)",
     "source_url": "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780&current=temperature_2m&timezone=Asia%2FSeoul",
-    "source_time": "2026-12-11T20:45:00.000Z",
-    "fetched_at": "2026-12-11T20:45:52.477Z",
+    "source_time": "2026-12-12T08:00:00.000Z",
+    "fetched_at": "2026-12-12T08:11:55.432Z",
     "record_timezone": "Asia/Seoul",
     "record_date": "2026-12-12"
   },
@@ -292,14 +292,14 @@
   "last_comparison": {
     "state": "comparable",
     "direction": "decrease",
-    "magnitude": 6.9,
+    "magnitude": 1.1,
     "unit": "°C",
-    "signed": -6.9,
+    "signed": -1.1,
     "previous_date": "2026-12-11"
   },
   "last_run": {
     "fixture_id": null,
-    "at": "2026-12-11T20:45:52.477Z",
+    "at": "2026-12-12T08:11:55.432Z",
     "outcome": "success",
     "error_code": "none",
     "retry_after_seconds": null
