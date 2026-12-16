@@ -403,8 +403,8 @@
     "record_date": "2026-12-15"
   },
   "status": {
-    "freshness": "fresh",
-    "error_code": "none"
+    "freshness": "stale",
+    "error_code": "timeout"
   },
   "last_comparison": {
     "state": "comparable",
@@ -416,9 +416,9 @@
   },
   "last_run": {
     "fixture_id": null,
-    "at": "2026-12-15T12:38:19.270Z",
-    "outcome": "success",
-    "error_code": "none",
+    "at": "2026-12-16T00:14:55.204Z",
+    "outcome": "error",
+    "error_code": "timeout",
     "retry_after_seconds": null
   }
 }
